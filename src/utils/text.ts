@@ -1,0 +1,19 @@
+import { z } from 'zod';
+
+/**
+ * Text typed by a person. `normalize` matters for Bangla: letters such as য় can be typed in two ways
+ * that look the same, and a search would miss one of them.
+ */
+export const textSchema = (max: number, min = 1) => z.string().normalize().trim().min(min).max(max);
+
+/** An empty field and a missing one are both saved as null. */
+export const optionalText = (max: number) =>
+  z
+    .string()
+    .normalize()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => value || null);
+
+export const searchSchema = textSchema(100, 0).optional();

@@ -89,3 +89,26 @@ export async function signInAdmin() {
 
 export const firmIdOf = async (browser: Browser): Promise<string> =>
   (await browser.send('get', '/auth/me')).body.data.firm.id;
+
+export const caseInput = (clientId: string, change = {}) => ({
+  clientId,
+  clientRole: 'PLAINTIFF',
+  opposingParty: 'Opposing Party',
+  category: 'CIVIL',
+  courtLevel: 'JUDGE_COURT',
+  district: 'DHAKA',
+  ...change,
+});
+
+export async function addClient(browser: Browser, change = {}): Promise<string> {
+  const res = await browser.send('post', '/clients', { type: 'INDIVIDUAL', name: 'Test Client', ...change });
+  if (res.status !== 201) throw new Error(`Client failed: ${res.text}`);
+  return res.body.data.id;
+}
+
+export async function addCase(browser: Browser, change = {}) {
+  const clientId = await addClient(browser);
+  const res = await browser.send('post', '/cases', caseInput(clientId, change));
+  if (res.status !== 201) throw new Error(`Case failed: ${res.text}`);
+  return { clientId, caseId: res.body.data.id as string };
+}

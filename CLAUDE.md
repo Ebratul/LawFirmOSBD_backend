@@ -4,7 +4,7 @@ Express API for LawFirmOSBD, a multi-tenant SaaS for Bangladeshi lawyers, chambe
 
 ## Status
 
-Phases 1 and 2 are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin. Case, client, fee and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
+Phases 1 and 2 and the first part of Phase 3 (clients, cases, hearings) are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin. Document, task, calendar, fee and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
 
 ## Stack
 

@@ -1,6 +1,8 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { AppError } from '../utils/app-error.js';
+import { hashToken } from '../utils/crypto.js';
+import { ADMIN_COOKIE, SESSION_COOKIE } from '../utils/session-cookie.js';
 
 interface LimitOptions {
   windowMinutes: number;
@@ -24,4 +26,11 @@ export function limitRequests({ windowMinutes, limit, key, onlyFailures }: Limit
       next(new AppError(429, 'RATE_LIMITED', 'Too many requests, please try again later'));
     },
   });
+}
+
+/** One signed-in browser, or the address of a visitor who is not signed in. */
+export function browserKey(req: Request): string {
+  const cookies = req.cookies as Record<string, unknown>;
+  const token = cookies[SESSION_COOKIE] ?? cookies[ADMIN_COOKIE];
+  return typeof token === 'string' ? hashToken(token) : ipKeyGenerator(req.ip ?? '');
 }

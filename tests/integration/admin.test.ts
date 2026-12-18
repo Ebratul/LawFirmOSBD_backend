@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { db, withFirm, withPlatform } from '../../src/config/database.js';
 import { FEATURE_KEYS } from '../../src/config/features.js';
 import {
-  ADMIN_PASSWORD, Browser, firmIdOf, lastCode, lastSms, newAdmin, newPhone, ownerDb, PASSWORD, signInAdmin, signUp,
+  addCase, ADMIN_PASSWORD, Browser, firmIdOf, lastCode, lastSms, newAdmin, newPhone, ownerDb, PASSWORD, signInAdmin, signUp,
 } from '../helpers.js';
 
 const uuid = randomUUID();
@@ -107,13 +107,18 @@ describe('database barriers', () => {
   it('hides tables that were not opened to the Super Admin', async () => {
     const owner = await signUp();
     await owner.browser.send('post', '/invitations', { phone: newPhone(), role: 'CLERK' });
+    const { caseId } = await addCase(owner.browser);
+    await owner.browser.send('post', `/cases/${caseId}/hearings`, { date: '2099-01-01', purpose: 'Order' });
     const seen = await withPlatform(async (tx) => ({
       firms: await tx.firm.count(),
       invitations: await tx.invitation.count(),
       activity: await tx.activityLog.count(),
+      clients: await tx.client.count(),
+      cases: await tx.legalCase.count(),
+      hearings: await tx.hearing.count(),
     }));
     expect(seen.firms).toBeGreaterThan(0);
-    expect(seen).toMatchObject({ invitations: 0, activity: 0 });
+    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0 });
   });
 
   it('does not let a firm change its own subscription or overrides', async () => {

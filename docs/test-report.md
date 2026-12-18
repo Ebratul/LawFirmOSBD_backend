@@ -1,5 +1,22 @@
 # Test report
 
+## 18 December 2026: Phase 3, clients, cases and hearings
+
+| Check | How | Result |
+|---|---|---|
+| Type check, lint | Both projects | Passed |
+| Tests | `npm test` | 136 of 136 passed, 11 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed four protections one at a time: the case lock, the archived-client check, the future-date check, Bangla text normalising | A test failed each time |
+| Firm isolation | 15 requests from another firm, and the same 15 signed out | All 404, all 401. A link to another firm's client is refused by a foreign key |
+| Flow in Chrome | Client, case, date, result with next date, closing, accountant, another firm, English | 34 of 34 checks passed, no server errors |
+| Earlier flows in Chrome | Phase 1 and Phase 2 | 22 of 22 and 31 of 31 passed |
+| Layout | 10 pages at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+Found by the browser test and fixed: the limit of 300 requests a minute per IP address was too low. The dashboard makes about 9 requests, and mobile networks put many people behind one address, so ordinary users would have been locked out. Each signed-in browser now has its own limit.
+
+Not solved: requesting SMS codes is still limited to 20 an hour per address, to control the SMS bill. Many new users on one mobile network could reach it. Decide on this with the real SMS provider in Phase 4.
+
 ## 18 December 2026: Phase 2, plans, limits and Super Admin
 
 | Check | How | Result |

@@ -1,4 +1,4 @@
-import { lockFirm, withFirm } from '../../config/database.js';
+import { lockFirm, withFirm, type Tx } from '../../config/database.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import type { AuthContext } from '../../utils/request-context.js';
@@ -35,6 +35,10 @@ export function listMembers(firmId: string): Promise<MemberView[]> {
     });
     return members.map(toView);
   });
+}
+
+export async function isActiveMember(tx: Tx, firmId: string, userId: string): Promise<boolean> {
+  return (await tx.firmMember.count({ where: { firmId, userId, status: 'ACTIVE' } })) > 0;
 }
 
 export function updateMember(

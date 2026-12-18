@@ -1,0 +1,35 @@
+/** The 64 districts, grouped by division. The frontend holds their Bangla and English names. */
+export const DIVISIONS = {
+  DHAKA: [
+    'DHAKA', 'GAZIPUR', 'NARAYANGANJ', 'NARSINGDI', 'MUNSHIGANJ', 'MANIKGANJ', 'TANGAIL',
+    'KISHOREGANJ', 'FARIDPUR', 'GOPALGANJ', 'MADARIPUR', 'RAJBARI', 'SHARIATPUR',
+  ],
+  CHATTOGRAM: [
+    'CHATTOGRAM', 'COXS_BAZAR', 'CUMILLA', 'FENI', 'NOAKHALI', 'LAKSHMIPUR', 'CHANDPUR',
+    'BRAHMANBARIA', 'RANGAMATI', 'KHAGRACHHARI', 'BANDARBAN',
+  ],
+  RAJSHAHI: [
+    'RAJSHAHI', 'NATORE', 'NAOGAON', 'CHAPAINAWABGANJ', 'PABNA', 'SIRAJGANJ', 'BOGURA',
+    'JOYPURHAT',
+  ],
+  KHULNA: [
+    'KHULNA', 'BAGERHAT', 'SATKHIRA', 'JASHORE', 'JHENAIDAH', 'MAGURA', 'NARAIL',
+    'KUSHTIA', 'CHUADANGA', 'MEHERPUR',
+  ],
+  BARISHAL: [
+    'BARISHAL', 'BHOLA', 'PATUAKHALI', 'PIROJPUR', 'JHALOKATHI', 'BARGUNA',
+  ],
+  SYLHET: [
+    'SYLHET', 'MOULVIBAZAR', 'HABIGANJ', 'SUNAMGANJ',
+  ],
+  RANGPUR: [
+    'RANGPUR', 'DINAJPUR', 'THAKURGAON', 'PANCHAGARH', 'NILPHAMARI', 'LALMONIRHAT', 'KURIGRAM',
+    'GAIBANDHA',
+  ],
+  MYMENSINGH: [
+    'MYMENSINGH', 'JAMALPUR', 'NETROKONA', 'SHERPUR',
+  ],
+} as const;
+
+export type District = (typeof DIVISIONS)[keyof typeof DIVISIONS][number];
+export const DISTRICTS: readonly District[] = Object.values(DIVISIONS).flat();

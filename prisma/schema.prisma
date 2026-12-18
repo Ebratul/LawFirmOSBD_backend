@@ -33,6 +33,61 @@ enum FeatureKind {
   CAPACITY
 }
 
+enum ClientType {
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+enum CaseCategory {
+  CIVIL
+  CRIMINAL
+  FAMILY
+  WRIT
+  LABOUR
+  REVENUE
+  OTHER
+}
+
+/// What our client is in the case. It decides the order of names in the title.
+enum PartyRole {
+  PLAINTIFF
+  DEFENDANT
+  COMPLAINANT
+  ACCUSED
+  PETITIONER
+  RESPONDENT
+  APPELLANT
+}
+
+enum CourtLevel {
+  APPELLATE_DIVISION
+  HIGH_COURT_DIVISION
+  JUDGE_COURT
+  MAGISTRATE_COURT
+  TRIBUNAL
+}
+
+enum CaseStatus {
+  OPEN
+  CLOSED
+}
+
+enum CaseOutcome {
+  WON
+  LOST
+  SETTLED
+  WITHDRAWN
+  OTHER
+}
+
+/// SCHEDULED is a date that has no result yet. CANCELLED means the case was closed first.
+enum HearingStatus {
+  SCHEDULED
+  HELD
+  ADJOURNED
+  CANCELLED
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -51,6 +106,9 @@ model Firm {
   invitations Invitation[]
   sessions    Session[]
   activities  ActivityLog[]
+  clients     Client[]
+  cases       LegalCase[]
+  hearings    Hearing[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -88,6 +146,8 @@ model FirmMember {
 
   firm Firm @relation(fields: [firmId], references: [id])
   user User @relation(fields: [userId], references: [id])
+
+  cases LegalCase[]
 
   @@unique([firmId, userId])
   @@index([userId])
@@ -162,6 +222,91 @@ model ActivityLog {
 
   @@index([firmId, createdAt])
   @@map("activity_logs")
+}
+
+/// A person or organisation the firm works for. Archived, never deleted.
+model Client {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  firmId      String     @map("firm_id") @db.Uuid
+  type        ClientType @default(INDIVIDUAL)
+  name        String     @db.VarChar(150)
+  /// Not unique: one family often shares a phone.
+  phone       String?    @db.VarChar(16)
+  /// Who to call, when it is not the client.
+  contactName String?    @map("contact_name") @db.VarChar(150)
+  address     String?    @db.VarChar(300)
+  note        String?    @db.VarChar(2000)
+  archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm  Firm        @relation(fields: [firmId], references: [id])
+  cases LegalCase[]
+
+  @@unique([firmId, id])
+  @@index([firmId, name])
+  @@map("clients")
+}
+
+/// Links to a client, a team member or a hearing include the firm, so Postgres refuses a link across firms.
+model LegalCase {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  firmId        String       @map("firm_id") @db.Uuid
+  clientId      String       @map("client_id") @db.Uuid
+  clientRole    PartyRole    @map("client_role")
+  opposingParty String       @map("opposing_party") @db.VarChar(200)
+  category      CaseCategory
+  /// As the lawyer writes it, such as "C.R. case" or "Title suit".
+  caseType      String?      @map("case_type") @db.VarChar(80)
+  /// Null until the court gives a number. Always Latin digits, so a search finds it.
+  number        String?      @db.VarChar(40)
+  year          Int?         @db.SmallInt
+  courtLevel    CourtLevel   @map("court_level")
+  courtName     String?      @map("court_name") @db.VarChar(150)
+  /// A key from src/config/districts.ts. Null for the Supreme Court.
+  district      String?      @db.VarChar(20)
+  lawSections   String?      @map("law_sections") @db.VarChar(300)
+  filedOn       DateTime?    @map("filed_on") @db.Date
+  responsibleId String?      @map("responsible_id") @db.Uuid
+  note          String?      @db.VarChar(5000)
+  status        CaseStatus   @default(OPEN)
+  outcome       CaseOutcome?
+  closedOn      DateTime?    @map("closed_on") @db.Date
+  closingNote   String?      @map("closing_note") @db.VarChar(2000)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm        Firm        @relation(fields: [firmId], references: [id])
+  client      Client      @relation(fields: [firmId, clientId], references: [firmId, id])
+  responsible FirmMember? @relation(fields: [firmId, responsibleId], references: [firmId, userId], onDelete: Restrict)
+  hearings    Hearing[]
+
+  @@unique([firmId, id])
+  @@index([firmId, status, createdAt])
+  @@index([firmId, clientId])
+  @@map("cases")
+}
+
+/// One line of the case diary. A case has at most one SCHEDULED line, its next date;
+/// the migration adds that rule as a partial unique index.
+model Hearing {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  firmId    String        @map("firm_id") @db.Uuid
+  caseId    String        @map("case_id") @db.Uuid
+  date      DateTime      @db.Date
+  purpose   String        @db.VarChar(150)
+  status    HearingStatus @default(SCHEDULED)
+  /// What happened and what the court ordered.
+  result    String?       @db.VarChar(5000)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm Firm      @relation(fields: [firmId], references: [id])
+  case LegalCase @relation(fields: [firmId, caseId], references: [firmId, id])
+
+  @@index([firmId, status, date])
+  @@index([firmId, caseId, date])
+  @@map("hearings")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

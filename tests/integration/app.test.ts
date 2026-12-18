@@ -49,12 +49,21 @@ describe('app', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
-  it('rate limits a client after 300 requests in a minute', async () => {
+  it('limits each signed-in browser on its own, because many people share one address', async () => {
     const limited = createApp();
-    for (let i = 0; i < 300; i++) await request(limited).get('/api/v1/health');
-    const res = await request(limited).get('/api/v1/health');
-    expect(res.status).toBe(429);
-    expect(res.body.error.code).toBe('RATE_LIMITED');
+    const send = (cookie: string) => request(limited).get('/api/v1/health').set('Cookie', `lfos_session=${cookie}`);
+    const codes = await Promise.all(Array.from({ length: 601 }, () => send('first')));
+    expect(codes.filter((res) => res.status === 429)).toHaveLength(1);
+    expect((await send('second')).status).toBe(200);
+  });
+
+  it('stops one address that invents a new cookie for every request', async () => {
+    const limited = createApp();
+    const send = (i: number) => request(limited).get('/api/v1/health').set('Cookie', `lfos_session=${i}`);
+    for (let batch = 0; batch < 50; batch += 1) {
+      await Promise.all(Array.from({ length: 100 }, (_, i) => send(batch * 100 + i)));
+    }
+    expect((await send(5001)).body.error.code).toBe('RATE_LIMITED');
   });
 });
 

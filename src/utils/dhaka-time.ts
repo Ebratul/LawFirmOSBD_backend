@@ -7,6 +7,16 @@ const OFFSET_MS = 6 * 60 * 60_000;
 /** A calendar day, such as "2027-01-31". */
 export const dateSchema = z.iso.date();
 
+/** A calendar day in a sensible range, so a typing mistake such as 0227 is caught. */
+export const courtDateSchema = dateSchema.refine((date) => date >= '1950-01-01' && date <= '2100-12-31', 'Enter a real date');
+
+/** Plain dates are stored as midnight UTC. These two convert to and from "YYYY-MM-DD". */
+export const toDbDate = (date: string): Date => new Date(`${date}T00:00:00Z`);
+export const fromDbDate = (date: Date): string => date.toISOString().slice(0, 10);
+
+/** Today in Dhaka, as "YYYY-MM-DD". */
+export const todayInDhaka = (now = new Date()): string => fromDbDate(new Date(now.getTime() + OFFSET_MS));
+
 /** The last moment of a day in Dhaka. */
 export const endOfDay = (date: string): Date => new Date(`${date}T23:59:59.999${OFFSET}`);
 

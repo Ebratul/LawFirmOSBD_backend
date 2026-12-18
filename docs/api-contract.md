@@ -81,6 +81,45 @@ A code has 6 digits, lasts 5 minutes, works once and allows 5 tries. A number ca
 
 An invitation lasts 7 days and works once. The API never returns its link, because having the link proves who owns the phone.
 
+### Clients
+
+Needs the feature `CLIENTS`, and `client:read` or `client:write`. A list is paginated and sorted by name.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /clients` | `search` (name, phone, contact), `archived`, `page`, `limit` | 200, with `openCaseCount` |
+| `POST /clients` | `type` (`INDIVIDUAL`, `ORGANIZATION`), `name`, and optionally `phone`, `contactName`, `address`, `note` | 201 `{ id }` |
+| `GET /clients/:clientId` | | 200 |
+| `PUT /clients/:clientId` | Same as `POST`; a missing optional field is cleared | 204 |
+| `POST /clients/:clientId/archive`, `/restore` | | 204; archiving needs every case closed |
+
+### Cases
+
+Needs the feature `CASES`, and `case:read`, `case:write` or `case:close` (owner and lawyer).
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /cases` | `search` (number, `123/2024`, either party, client's phone), `status`, `category`, `clientId`, `responsibleId`, `undated`, `page`, `limit` | 200, newest first, with `nextHearing` |
+| `POST /cases` | `clientId`, `clientRole`, `opposingParty`, `category`, `courtLevel`, `district`, and optionally `caseType`, `number`, `year`, `courtName`, `lawSections`, `filedOn`, `responsibleId`, `note` | 201 `{ id }` |
+| `GET /cases/:caseId` | | 200 |
+| `PUT /cases/:caseId` | Same as `POST` | 204 |
+| `POST /cases/:caseId/close` | `outcome`, `closedOn`, `closingNote` | 204; also cancels the next date |
+| `POST /cases/:caseId/reopen` | | 204 |
+
+`district` is a key from `src/config/districts.ts`. It is required, except in the Supreme Court, where it must be empty. A `number` needs a `year`.
+
+### Hearings
+
+Needs the feature `HEARINGS`, and `case:read` or `case:write`. A date is a plain `YYYY-MM-DD` in Dhaka.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /hearings` | `from`, `to`, `responsibleId`, `pending` (past dates without a result), `page`, `limit` | 200, by date, each with its case |
+| `GET /cases/:caseId/hearings` | `page`, `limit` | 200, the diary, newest date first |
+| `POST /cases/:caseId/hearings` | `date`, `purpose` | 201 `{ id }`; 409 if the case already has a next date |
+| `PATCH /hearings/:hearingId` | `date` and `purpose` before the result; `purpose` and `result` after it | 204 |
+| `POST /hearings/:hearingId/result` | `status` (`HELD`, `ADJOURNED`), `result`, `next` (`{ date, purpose }` or `null`) | 204; saves the result and the next date together |
+
 ### Subscription
 
 | Method and path | Permission | Result |
@@ -124,11 +163,14 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 403 | `FEATURE_LOCKED` | The firm does not have this feature |
 | 403 | `SUBSCRIPTION_EXPIRED` | A change was requested after the grace period |
 | 404 | `PLAN_NOT_FOUND` | No such plan |
-| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND` | Missing, **or belongs to another firm** |
+| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND` | Missing, **or belongs to another firm** |
 | 404 | `INVITATION_INVALID` | Expired, cancelled or used |
 | 409 | `ACCOUNT_EXISTS`, `ALREADY_MEMBER`, `CANNOT_CHANGE_SELF` | Conflict with the current state |
 | 409 | `LIMIT_REACHED` | The team is full; pending invitations count |
 | 409 | `PLAN_NOT_AVAILABLE`, `PLAN_NAME_TAKEN`, `TRIAL_PLAN_REQUIRED` | Conflict in plan settings |
+| 409 | `CLIENT_ARCHIVED`, `CLIENT_HAS_OPEN_CASES` | Restore the client, or close their cases first |
+| 409 | `CASE_CLOSED`, `CASE_OPEN` | The case is not in the state the action needs |
+| 409 | `NEXT_DATE_EXISTS`, `HEARING_RECORDED`, `HEARING_IN_FUTURE`, `RESULT_NOT_RECORDED` | The diary does not allow this step now |
 | 413 | `PAYLOAD_TOO_LARGE` | JSON body over 100 KB |
 | 429 | `RATE_LIMITED`, `OTP_COOLDOWN` | Too many requests or codes |
 | 429 | `QUOTA_REACHED` | This month's limit is used up |
@@ -138,7 +180,8 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 
 | What | Limit |
 |---|---|
-| Everything, per IP | 300 a minute |
+| Everything, per signed-in browser, or per IP when signed out | 600 a minute |
+| Everything, per IP | 5000 a minute. Higher, because mobile networks put many people behind one address |
 | Requesting codes, per IP | 20 an hour |
 | Failed logins | 10 per phone and 50 per IP in 15 minutes |
 | Failed sign-up or reset codes, per IP | 30 in 15 minutes |

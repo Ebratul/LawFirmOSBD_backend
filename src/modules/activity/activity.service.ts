@@ -15,6 +15,8 @@ export function listActivity(firmId: string, query: ListActivityQuery) {
       select: {
         id: true,
         action: true,
+        entityType: true,
+        entityId: true,
         metadata: true,
         createdAt: true,
         actor: { select: { id: true, name: true } },
