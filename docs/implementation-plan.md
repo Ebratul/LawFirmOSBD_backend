@@ -1,0 +1,26 @@
+# Implementation plan
+
+Each phase ends with something that works and has been tested. The owner approved the launch items, PostgreSQL with Prisma, manual bKash/Nagad first, Bangla by default, and the interface design on 18 December 2026.
+
+| Phase | Result | Contents | Done when |
+|---|---|---|---|
+| 0. Foundation | Project ready to build on | Claude setup, docs, Express app, config, error handling, tests, UI preview | **Done** |
+| 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
+| 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | Switching a feature off blocks its API at once |
+| 3. Daily work | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
+| 4. Money and messages | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
+| 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
+| 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
+
+AI comes after launch because it depends on real case data, OCR and the limits built in Phase 2.
+
+A `rag_agent` from a separate repository will be integrated later, when the owner provides it. It should sit behind the AI module, so that permissions, limits and firm isolation still apply.
+
+## Left for later from Phase 1
+
+| Item | Phase |
+|---|---|
+| Real SMS provider; until then codes are printed in the API terminal | 4 |
+| Two-factor login, list of active sessions | 5 |
+| Removing expired codes and sessions on a schedule | 4 |
+| Shared store for rate limits, needed for more than one API instance | 5 |

@@ -1,0 +1,152 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FirmStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MemberRole {
+  OWNER
+  LAWYER
+  JUNIOR
+  CLERK
+  ACCOUNTANT
+}
+
+enum MemberStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum OtpPurpose {
+  SIGNUP
+  PASSWORD_RESET
+}
+
+/// The tenant. A solo lawyer is a firm with one member.
+model Firm {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  name      String     @db.VarChar(120)
+  status    FirmStatus @default(ACTIVE)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members     FirmMember[]
+  invitations Invitation[]
+  sessions    Session[]
+  activities  ActivityLog[]
+
+  @@map("firms")
+}
+
+/// A person. One person can belong to several firms.
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  name         String   @db.VarChar(100)
+  phone        String   @unique @db.VarChar(16)
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships FirmMember[]
+  sessions    Session[]
+  invited     Invitation[]
+  activities  ActivityLog[]
+
+  @@map("users")
+}
+
+model FirmMember {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  firmId    String       @map("firm_id") @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  role      MemberRole
+  status    MemberStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm Firm @relation(fields: [firmId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([firmId, userId])
+  @@index([userId])
+  @@map("firm_members")
+}
+
+model Invitation {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  firmId      String     @map("firm_id") @db.Uuid
+  phone       String     @db.VarChar(16)
+  role        MemberRole
+  tokenHash   String     @unique @map("token_hash")
+  invitedById String     @map("invited_by_id") @db.Uuid
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?  @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  firm      Firm @relation(fields: [firmId], references: [id])
+  invitedBy User @relation(fields: [invitedById], references: [id])
+
+  @@index([firmId, createdAt])
+  @@map("invitations")
+}
+
+model OtpCode {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  phone      String     @db.VarChar(16)
+  purpose    OtpPurpose
+  codeHash   String     @map("code_hash")
+  attempts   Int        @default(0)
+  expiresAt  DateTime   @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime?  @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([phone, purpose, createdAt])
+  @@map("otp_codes")
+}
+
+/// A signed-in browser. `firmId` is the firm the person is working in now.
+model Session {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  userId    String    @map("user_id") @db.Uuid
+  firmId    String    @map("firm_id") @db.Uuid
+  userAgent String?   @map("user_agent") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+  firm Firm @relation(fields: [firmId], references: [id])
+
+  @@index([userId])
+  @@index([firmId])
+  @@map("sessions")
+}
+
+/// Append-only: the API role can insert and read, never change or delete.
+model ActivityLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  firmId     String   @map("firm_id") @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(60)
+  entityType String   @map("entity_type") @db.VarChar(40)
+  entityId   String   @map("entity_id") @db.Uuid
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  firm  Firm @relation(fields: [firmId], references: [id])
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([firmId, createdAt])
+  @@map("activity_logs")
+}

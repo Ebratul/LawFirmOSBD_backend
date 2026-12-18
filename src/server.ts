@@ -1,0 +1,21 @@
+import { createApp } from './app.js';
+import { db } from './config/database.js';
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+
+const server = createApp().listen(env.PORT, (error) => {
+  if (error) {
+    logger.fatal({ err: error }, 'Server failed to start');
+    process.exit(1);
+  }
+  logger.info(`API listening on port ${env.PORT}`);
+});
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    logger.info(`${signal} received, shutting down`);
+    server.close(() => {
+      void db.$disconnect().finally(() => process.exit(0));
+    });
+  });
+}
