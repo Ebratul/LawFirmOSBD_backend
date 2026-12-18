@@ -1,5 +1,20 @@
 # Test report
 
+## 18 December 2026: Phase 3, tasks, appointments and calendar
+
+| Check | How | Result |
+|---|---|---|
+| Type check, lint | Both projects | Passed |
+| Tests | `npm test` | 150 of 150 passed, 12 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed four protections one at a time: the active-member check, the feature check in the calendar, the lock on finished tasks, the case check | A test failed each time |
+| Firm isolation | 12 changes from another firm, and the same 12 signed out | All 404, all 401. A link to another firm's case is refused by a foreign key |
+| Flow in Chrome | Tasks, appointments, month and day view, moved hearing, accountant, features switched off, wrong dates, English | 41 of 41 checks passed, no server errors |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases | 22 of 22, 31 of 31 and 34 of 34 passed |
+| Layout | 10 pages at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+Found and fixed: a date that does not exist, such as 30 February in the address bar, broke the daily list page. Dialogs put the focus on the close button instead of the first field.
+
 ## 18 December 2026: Phase 3, clients, cases and hearings
 
 | Check | How | Result |

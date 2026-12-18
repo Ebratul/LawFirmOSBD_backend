@@ -37,9 +37,19 @@ export function listMembers(firmId: string): Promise<MemberView[]> {
   });
 }
 
-export async function isActiveMember(tx: Tx, firmId: string, userId: string): Promise<boolean> {
-  return (await tx.firmMember.count({ where: { firmId, userId, status: 'ACTIVE' } })) > 0;
+/** Only an active member can be given work. Whoever has it already may keep it after leaving. */
+export async function assertAssignable(tx: Tx, firmId: string, userId: string | null, before?: string | null): Promise<void> {
+  if (!userId || userId === before) return;
+  if ((await tx.firmMember.count({ where: { firmId, userId, status: 'ACTIVE' } })) === 0) {
+    throw new AppError(404, 'MEMBER_NOT_FOUND', 'Team member not found');
+  }
 }
+
+/** The person behind a link to a team member. */
+export const personSelect = { userId: true, user: { select: { name: true } } } satisfies Prisma.FirmMemberSelect;
+
+export const toPerson = (member: Prisma.FirmMemberGetPayload<{ select: typeof personSelect }> | null) =>
+  member && { userId: member.userId, name: member.user.name };
 
 export function updateMember(
   { firmId, userId }: AuthContext,

@@ -88,6 +88,17 @@ enum HearingStatus {
   CANCELLED
 }
 
+enum TaskStatus {
+  TODO
+  DONE
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELLED
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -109,6 +120,9 @@ model Firm {
   clients     Client[]
   cases       LegalCase[]
   hearings    Hearing[]
+
+  tasks        Task[]
+  appointments Appointment[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -147,7 +161,9 @@ model FirmMember {
   firm Firm @relation(fields: [firmId], references: [id])
   user User @relation(fields: [userId], references: [id])
 
-  cases LegalCase[]
+  cases        LegalCase[]
+  tasks        Task[]
+  appointments Appointment[]
 
   @@unique([firmId, userId])
   @@index([userId])
@@ -240,8 +256,9 @@ model Client {
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  firm  Firm        @relation(fields: [firmId], references: [id])
-  cases LegalCase[]
+  firm         Firm          @relation(fields: [firmId], references: [id])
+  cases        LegalCase[]
+  appointments Appointment[]
 
   @@unique([firmId, id])
   @@index([firmId, name])
@@ -281,6 +298,9 @@ model LegalCase {
   responsible FirmMember? @relation(fields: [firmId, responsibleId], references: [firmId, userId], onDelete: Restrict)
   hearings    Hearing[]
 
+  tasks        Task[]
+  appointments Appointment[]
+
   @@unique([firmId, id])
   @@index([firmId, status, createdAt])
   @@index([firmId, clientId])
@@ -307,6 +327,62 @@ model Hearing {
   @@index([firmId, status, date])
   @@index([firmId, caseId, date])
   @@map("hearings")
+}
+
+/// Work to be done by someone in the firm. Never deleted: a wrong one is cancelled.
+model Task {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  firmId     String     @map("firm_id") @db.Uuid
+  title      String     @db.VarChar(200)
+  note       String?    @db.VarChar(2000)
+  caseId     String?    @map("case_id") @db.Uuid
+  assigneeId String?    @map("assignee_id") @db.Uuid
+  dueOn      DateTime?  @map("due_on") @db.Date
+  urgent     Boolean    @default(false)
+  status     TaskStatus @default(TODO)
+  /// When it was done or cancelled.
+  finishedAt DateTime?  @map("finished_at") @db.Timestamptz(3)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm     Firm        @relation(fields: [firmId], references: [id])
+  case     LegalCase?  @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  assignee FirmMember? @relation(fields: [firmId, assigneeId], references: [firmId, userId], onDelete: Restrict)
+
+  @@index([firmId, status, dueOn])
+  @@index([firmId, assigneeId, status])
+  @@index([firmId, caseId])
+  @@map("tasks")
+}
+
+/// A meeting outside court. Hearings have their own table; the calendar reads both.
+model Appointment {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  firmId    String            @map("firm_id") @db.Uuid
+  title     String            @db.VarChar(200)
+  date      DateTime          @db.Date
+  /// "HH:MM" in Dhaka, 24 hours. Text sorts correctly and has no time zone to get wrong.
+  startTime String            @map("start_time") @db.VarChar(5)
+  endTime   String?           @map("end_time") @db.VarChar(5)
+  place     String?           @db.VarChar(200)
+  note      String?           @db.VarChar(2000)
+  clientId  String?           @map("client_id") @db.Uuid
+  caseId    String?           @map("case_id") @db.Uuid
+  /// Who from the firm will be there.
+  memberId  String?           @map("member_id") @db.Uuid
+  status    AppointmentStatus @default(SCHEDULED)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm   Firm        @relation(fields: [firmId], references: [id])
+  client Client?     @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+  case   LegalCase?  @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  member FirmMember? @relation(fields: [firmId, memberId], references: [firmId, userId], onDelete: Restrict)
+
+  @@index([firmId, status, date])
+  @@index([firmId, clientId])
+  @@index([firmId, caseId])
+  @@map("appointments")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

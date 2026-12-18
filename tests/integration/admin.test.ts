@@ -109,6 +109,8 @@ describe('database barriers', () => {
     await owner.browser.send('post', '/invitations', { phone: newPhone(), role: 'CLERK' });
     const { caseId } = await addCase(owner.browser);
     await owner.browser.send('post', `/cases/${caseId}/hearings`, { date: '2099-01-01', purpose: 'Order' });
+    await owner.browser.send('post', '/tasks', { title: 'Private task' });
+    await owner.browser.send('post', '/appointments', { title: 'Private', date: '2099-01-01', startTime: '10:00' });
     const seen = await withPlatform(async (tx) => ({
       firms: await tx.firm.count(),
       invitations: await tx.invitation.count(),
@@ -116,9 +118,11 @@ describe('database barriers', () => {
       clients: await tx.client.count(),
       cases: await tx.legalCase.count(),
       hearings: await tx.hearing.count(),
+      tasks: await tx.task.count(),
+      appointments: await tx.appointment.count(),
     }));
     expect(seen.firms).toBeGreaterThan(0);
-    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0 });
+    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0, tasks: 0, appointments: 0 });
   });
 
   it('does not let a firm change its own subscription or overrides', async () => {

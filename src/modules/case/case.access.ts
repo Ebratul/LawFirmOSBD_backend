@@ -1,6 +1,7 @@
 import type { Tx } from '../../config/database.js';
 import type { CaseStatus, Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
+import { personSelect, toPerson } from '../member/member.service.js';
 
 /** Enough to recognise a case in a list. The frontend builds its title from these. */
 export const caseSummarySelect = {
@@ -16,17 +17,22 @@ export const caseSummarySelect = {
   district: true,
   status: true,
   client: { select: { id: true, name: true } },
-  responsible: { select: { userId: true, user: { select: { name: true } } } },
+  responsible: { select: personSelect },
 } satisfies Prisma.LegalCaseSelect;
 
 type CaseSummaryRow = Prisma.LegalCaseGetPayload<{ select: typeof caseSummarySelect }>;
 
 export const toCaseSummary = <T extends CaseSummaryRow>({ responsible, ...row }: T) => ({
   ...row,
-  responsible: responsible && { userId: responsible.userId, name: responsible.user.name },
+  responsible: toPerson(responsible),
 });
 
 export const caseNotFound = () => new AppError(404, 'CASE_NOT_FOUND', 'Case not found');
+
+/** For a record that links to a case. A closed case is allowed: work such as collecting a copy comes after it. */
+export async function assertCase(tx: Tx, firmId: string, caseId: string): Promise<void> {
+  if ((await tx.legalCase.count({ where: { id: caseId, firmId } })) === 0) throw caseNotFound();
+}
 
 /**
  * Holds the case row until the transaction ends. Every change to a case or its diary starts here,

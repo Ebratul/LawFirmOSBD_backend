@@ -66,12 +66,18 @@ export function getClient(firmId: string, clientId: string) {
 }
 
 /** Holds the client row until the transaction ends, so it cannot be archived while a case is being added. */
-export async function lockClient(tx: Tx, firmId: string, clientId: string): Promise<{ archived: boolean }> {
+async function lockClient(tx: Tx, firmId: string, clientId: string): Promise<{ archived: boolean }> {
   const rows = await tx.$queryRaw<{ archived: boolean }[]>`
     SELECT archived_at IS NOT NULL AS archived FROM clients
     WHERE id = ${clientId}::uuid AND firm_id = ${firmId}::uuid FOR UPDATE`;
   if (!rows[0]) throw notFound();
   return rows[0];
+}
+
+/** For adding something new to a client. */
+export async function lockCurrentClient(tx: Tx, firmId: string, clientId: string): Promise<void> {
+  const { archived } = await lockClient(tx, firmId, clientId);
+  if (archived) throw new AppError(409, 'CLIENT_ARCHIVED', 'This client is archived');
 }
 
 const log = (tx: Tx, { firmId, userId }: AuthContext, action: ActivityAction, clientId: string) =>

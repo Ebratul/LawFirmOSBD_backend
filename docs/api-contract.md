@@ -120,6 +120,31 @@ Needs the feature `HEARINGS`, and `case:read` or `case:write`. A date is a plain
 | `PATCH /hearings/:hearingId` | `date` and `purpose` before the result; `purpose` and `result` after it | 204 |
 | `POST /hearings/:hearingId/result` | `status` (`HELD`, `ADJOURNED`), `result`, `next` (`{ date, purpose }` or `null`) | 204; saves the result and the next date together |
 
+### Tasks
+
+Needs the feature `TASKS`, and `task:read` or `task:write` (everyone, the accountant included).
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /tasks` | `status` (`TODO` by default, `DONE`, `CANCELLED`), `assigneeId`, `caseId`, `dueOn`, `overdue`, `page`, `limit` | 200; waiting tasks by due date, others newest first |
+| `POST /tasks` | `title`, and optionally `note`, `caseId`, `assigneeId`, `dueOn`, `urgent` | 201 `{ id }` |
+| `PUT /tasks/:taskId` | Same as `POST` | 204; 409 when the task is finished |
+| `PUT /tasks/:taskId/status` | `status` | 204; sending the same status again changes nothing |
+
+### Appointments and calendar
+
+Needs the feature `CALENDAR`, and `calendar:read` or `calendar:write` (the accountant can only read). Times are `HH:MM`, 24 hours, in Dhaka.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /appointments` | `from`, `to`, `clientId` (also through a case), `caseId`, `memberId`, `page`, `limit` | 200, by date and time, without cancelled ones |
+| `POST /appointments` | `title`, `date`, `startTime`, and optionally `endTime`, `place`, `note`, `clientId`, `caseId`, `memberId` | 201 `{ id }` |
+| `PUT /appointments/:appointmentId` | Same as `POST` | 204 |
+| `POST /appointments/:appointmentId/cancel` | | 204; cannot be undone |
+| `GET /calendar` | `from`, `to` (at most 62 days), `memberId` | 200 `[{ date, hearings, appointments, tasks }]`, only days that hold something |
+
+The calendar leaves out hearings or tasks when the firm does not have that feature. With `memberId` it counts hearings of the cases that person is responsible for.
+
 ### Subscription
 
 | Method and path | Permission | Result |
@@ -163,13 +188,14 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 403 | `FEATURE_LOCKED` | The firm does not have this feature |
 | 403 | `SUBSCRIPTION_EXPIRED` | A change was requested after the grace period |
 | 404 | `PLAN_NOT_FOUND` | No such plan |
-| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND` | Missing, **or belongs to another firm** |
+| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
 | 404 | `INVITATION_INVALID` | Expired, cancelled or used |
 | 409 | `ACCOUNT_EXISTS`, `ALREADY_MEMBER`, `CANNOT_CHANGE_SELF` | Conflict with the current state |
 | 409 | `LIMIT_REACHED` | The team is full; pending invitations count |
 | 409 | `PLAN_NOT_AVAILABLE`, `PLAN_NAME_TAKEN`, `TRIAL_PLAN_REQUIRED` | Conflict in plan settings |
 | 409 | `CLIENT_ARCHIVED`, `CLIENT_HAS_OPEN_CASES` | Restore the client, or close their cases first |
 | 409 | `CASE_CLOSED`, `CASE_OPEN` | The case is not in the state the action needs |
+| 409 | `TASK_FINISHED` | A finished task cannot be changed until it is opened again |
 | 409 | `NEXT_DATE_EXISTS`, `HEARING_RECORDED`, `HEARING_IN_FUTURE`, `RESULT_NOT_RECORDED` | The diary does not allow this step now |
 | 413 | `PAYLOAD_TOO_LARGE` | JSON body over 100 KB |
 | 429 | `RATE_LIMITED`, `OTP_COOLDOWN` | Too many requests or codes |

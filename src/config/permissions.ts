@@ -11,18 +11,25 @@ export type Permission =
   | 'client:write'
   | 'case:read'
   | 'case:write'
-  | 'case:close';
+  | 'case:close'
+  | 'task:read'
+  | 'task:write'
+  | 'calendar:read'
+  | 'calendar:write';
 
 /** Everyone who does court work. The clerk (muhuri) keeps the diary, so they can write too. */
-const COURT_WORK = ['member:read', 'client:read', 'client:write', 'case:read', 'case:write'] as const;
+const COURT_WORK = [
+  'member:read', 'client:read', 'client:write', 'case:read', 'case:write',
+  'task:read', 'task:write', 'calendar:read', 'calendar:write',
+] as const;
 
-/** `case:*` also covers the hearings of a case. */
+/** `case:*` also covers the hearings of a case, and `calendar:*` covers appointments. */
 const ROLE_PERMISSIONS: Record<MemberRole, readonly Permission[]> = {
   OWNER: [...COURT_WORK, 'case:close', 'firm:manage', 'member:manage', 'activity:read', 'subscription:read'],
   LAWYER: [...COURT_WORK, 'case:close'],
   JUNIOR: COURT_WORK,
   CLERK: COURT_WORK,
-  ACCOUNTANT: ['member:read', 'subscription:read', 'client:read', 'case:read'],
+  ACCOUNTANT: ['member:read', 'subscription:read', 'client:read', 'case:read', 'task:read', 'task:write', 'calendar:read'],
 };
 
 export function permissionsFor(role: MemberRole): readonly Permission[] {

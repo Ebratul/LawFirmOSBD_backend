@@ -1,15 +1,14 @@
 import { withFirm, type Tx } from '../../config/database.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { AppError } from '../../utils/app-error.js';
 import { fromDbDate, toDbDate } from '../../utils/dhaka-time.js';
 import { toSkipTake } from '../../utils/pagination.js';
 import { toLatinDigits } from '../../utils/phone.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import type { ActivityAction } from '../activity/activity.interface.js';
 import { recordActivity } from '../activity/activity.service.js';
-import { clientSearch, lockClient } from '../client/client.service.js';
+import { clientSearch, lockCurrentClient } from '../client/client.service.js';
 import { cancelNextHearing } from '../hearing/hearing.service.js';
-import { isActiveMember } from '../member/member.service.js';
+import { assertAssignable } from '../member/member.service.js';
 import { caseNotFound, caseSummarySelect, lockCase, toCaseSummary } from './case.access.js';
 import type { CaseInput, CloseCaseInput, ListCasesQuery } from './case.validation.js';
 
@@ -84,14 +83,8 @@ export function getCase(firmId: string, caseId: string) {
 
 /** The client and the responsible person must be usable now, unless the case already had them. */
 async function checkLinks(tx: Tx, firmId: string, input: CaseInput, before?: { clientId: string; responsibleId: string | null }) {
-  if (input.clientId !== before?.clientId) {
-    const { archived } = await lockClient(tx, firmId, input.clientId);
-    if (archived) throw new AppError(409, 'CLIENT_ARCHIVED', 'This client is archived');
-  }
-  const { responsibleId } = input;
-  if (responsibleId && responsibleId !== before?.responsibleId && !(await isActiveMember(tx, firmId, responsibleId))) {
-    throw new AppError(404, 'MEMBER_NOT_FOUND', 'Team member not found');
-  }
+  if (input.clientId !== before?.clientId) await lockCurrentClient(tx, firmId, input.clientId);
+  await assertAssignable(tx, firmId, input.responsibleId, before?.responsibleId);
 }
 
 const toData = ({ filedOn, ...input }: CaseInput) => ({ ...input, filedOn: filedOn && toDbDate(filedOn) });

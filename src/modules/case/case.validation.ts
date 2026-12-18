@@ -4,7 +4,7 @@ import { CaseCategory, CaseOutcome, CaseStatus, CourtLevel, PartyRole } from '..
 import { courtDateSchema, todayInDhaka } from '../../utils/dhaka-time.js';
 import { pageQuerySchema } from '../../utils/pagination.js';
 import { toLatinDigits } from '../../utils/phone.js';
-import { optionalText, searchSchema, textSchema } from '../../utils/text.js';
+import { optionalId, optionalText, searchSchema, textSchema } from '../../utils/text.js';
 
 export const caseParams = z.object({ caseId: z.uuid() });
 
@@ -32,10 +32,7 @@ export const caseBody = z
       .transform((value) => value ?? null),
     lawSections: optionalText(300),
     filedOn: pastDate.nullish().transform((value) => value ?? null),
-    responsibleId: z
-      .uuid()
-      .nullish()
-      .transform((value) => value ?? null),
+    responsibleId: optionalId,
     note: optionalText(5000),
   })
   .superRefine(({ courtLevel, district, number, year }, ctx) => {

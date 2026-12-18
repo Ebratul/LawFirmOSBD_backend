@@ -16,4 +16,10 @@ export const optionalText = (max: number) =>
     .nullish()
     .transform((value) => value || null);
 
+/** An id that may be left out. */
+export const optionalId = z
+  .uuid()
+  .nullish()
+  .transform((value) => value ?? null);
+
 export const searchSchema = textSchema(100, 0).optional();

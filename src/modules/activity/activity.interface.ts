@@ -18,13 +18,21 @@ export type ActivityAction =
   | 'hearing.scheduled'
   | 'hearing.rescheduled'
   | 'hearing.recorded'
-  | 'hearing.corrected';
+  | 'hearing.corrected'
+  | 'task.created'
+  | 'task.updated'
+  | 'task.done'
+  | 'task.cancelled'
+  | 'task.reopened'
+  | 'appointment.created'
+  | 'appointment.updated'
+  | 'appointment.cancelled';
 
 export interface NewActivity {
   firmId: string;
   actorId: string;
   action: ActivityAction;
-  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case';
+  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment';
   entityId: string;
   /** Small facts for display. Never client data, codes or tokens. */
   metadata?: Record<string, string>;
