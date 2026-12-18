@@ -1,4 +1,4 @@
-import { withFirm, withSystem, type Tx } from '../../config/database.js';
+import { lockFirm, withFirm, withSystem, type Tx } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/app-error.js';
 import { hashPassword, hashToken, newToken, verifyPassword } from '../../utils/crypto.js';
@@ -6,6 +6,7 @@ import { maskPhone } from '../../utils/phone.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import { sendSms } from '../../utils/sms.js';
 import { recordActivity } from '../activity/activity.service.js';
+import { assertTeamRoom, consumeMonthly } from '../entitlement/entitlement.service.js';
 import { createSession } from '../auth/session.service.js';
 import type { AcceptInvitationInput, CreateInvitationInput } from './invitation.validation.js';
 
@@ -30,6 +31,7 @@ export function listInvitations(firmId: string) {
 export async function createInvitation({ firmId, userId }: AuthContext, input: CreateInvitationInput) {
   const token = newToken();
   const { invitation, firmName } = await withFirm(firmId, async (tx) => {
+    await lockFirm(tx, firmId);
     const member = await tx.firmMember.findFirst({
       where: { firmId, status: 'ACTIVE', user: { phone: input.phone } },
       select: { id: true },
@@ -40,6 +42,9 @@ export async function createInvitation({ firmId, userId }: AuthContext, input: C
       where: { firmId, phone: input.phone, ...pending() },
       data: { revokedAt: new Date() },
     });
+    const waiting = await tx.invitation.count({ where: { firmId, ...pending() } });
+    await assertTeamRoom(tx, firmId, waiting);
+    await consumeMonthly(tx, firmId, 'SMS');
     const invitation = await tx.invitation.create({
       data: {
         firmId,
@@ -131,6 +136,8 @@ export async function acceptInvitation(
 
   return withSystem(async (tx) => {
     const { invitation, user: current } = await findPending(tx, input.token);
+    await lockFirm(tx, invitation.firmId);
+    await assertTeamRoom(tx, invitation.firmId);
     const claimed = await tx.invitation.updateMany({
       where: { id: invitation.id, ...pending() },
       data: { acceptedAt: new Date() },

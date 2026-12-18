@@ -6,7 +6,7 @@ Each phase ends with something that works and has been tested. The owner approve
 |---|---|---|---|
 | 0. Foundation | Project ready to build on | Claude setup, docs, Express app, config, error handling, tests, UI preview | **Done** |
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
-| 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | Switching a feature off blocks its API at once |
+| 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
 | 4. Money and messages | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
@@ -15,6 +15,21 @@ Each phase ends with something that works and has been tested. The owner approve
 AI comes after launch because it depends on real case data, OCR and the limits built in Phase 2.
 
 A `rag_agent` from a separate repository will be integrated later, when the owner provides it. It should sit behind the AI module, so that permissions, limits and firm isolation still apply.
+
+## Decided in Phase 2
+
+- Order for every feature: switched off for everyone, then the firm's own override, then the plan. Otherwise off.
+- Trial: 14 days, no grace. Paid plans: 7 days of grace. After that a firm can read everything but not add or change business data.
+- Limits in the seeded plans are proposals. Prices are 0 and the paid plans are inactive until the owner sets them.
+- A suspended firm is signed out at once. Its data is kept.
+
+## Left for later from Phase 2
+
+| Item | Phase |
+|---|---|
+| Counting stored files against the storage limit | 3, with documents |
+| Firms sending a bKash or Nagad reference themselves; until then the Super Admin records it in the note | 5 |
+| A message to the firm before its subscription ends; until then only a banner | 4 |
 
 ## Left for later from Phase 1
 

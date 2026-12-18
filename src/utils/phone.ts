@@ -13,6 +13,12 @@ export const phoneSchema = z
   .pipe(z.string().regex(/^(?:\+?88)?01[3-9]\d{8}$/, 'Enter a valid Bangladeshi mobile number'))
   .transform((value) => `+88${value.slice(-11)}`);
 
+/** Turns typed search text into digits that match a stored number, or undefined if it is not a number. */
+export function phoneSearch(value: string): string | undefined {
+  const digits = toLatinDigits(value).replace(/[\s+-]/g, '');
+  return /^\d{3,}$/.test(digits) ? digits : undefined;
+}
+
 export function maskPhone(phone: string): string {
   return `${phone.slice(3, 6)}*****${phone.slice(-3)}`;
 }

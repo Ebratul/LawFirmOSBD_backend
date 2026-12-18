@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { activityRouter } from './activity/activity.router.js';
+import { createAdminRouter } from './admin/admin.router.js';
 import { createAuthRouter } from './auth/auth.router.js';
 import { firmRouter } from './firm/firm.router.js';
 import { healthRouter } from './health/health.router.js';
 import { createInvitationRouter } from './invitation/invitation.router.js';
 import { memberRouter } from './member/member.router.js';
+import { subscriptionRouter } from './subscription/subscription.router.js';
 import { userRouter } from './user/user.router.js';
 
 /** Register every feature module here. Mounted at /api/v1. */
@@ -17,5 +19,7 @@ export function createApiRouter(): Router {
   router.use('/members', memberRouter);
   router.use('/invitations', createInvitationRouter());
   router.use('/activity', activityRouter);
+  router.use('/subscription', subscriptionRouter);
+  router.use('/admin', createAdminRouter());
   return router;
 }

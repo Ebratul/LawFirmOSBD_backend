@@ -3,7 +3,7 @@ import { phoneSchema, toLatinDigits } from '../../utils/phone.js';
 import { firmNameSchema } from '../firm/firm.validation.js';
 import { nameSchema, passwordSchema } from '../user/user.validation.js';
 
-const codeSchema = z
+export const codeSchema = z
   .string()
   .max(20)
   .transform((value) => toLatinDigits(value).trim())

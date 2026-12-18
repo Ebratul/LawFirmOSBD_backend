@@ -1,9 +1,12 @@
 import { randomInt } from 'node:crypto';
+import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import type { MemberRole } from '../src/generated/prisma/client.js';
+import { PrismaClient, type MemberRole } from '../src/generated/prisma/client.js';
+import { hashPassword } from '../src/utils/crypto.js';
 import { sms } from '../src/utils/sms.js';
+import { OWNER_URL } from './global-setup.js';
 
 export const app = createApp({ rateLimits: false });
 export const sent = vi.spyOn(sms, 'send').mockResolvedValue();
@@ -25,7 +28,7 @@ const ORIGIN = 'http://localhost:3000';
 export class Browser {
   cookie: string | undefined;
 
-  async send(method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) {
+  async send(method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, body?: object) {
     const req = request(app)[method](`/api/v1${path}`).set('Origin', ORIGIN);
     if (this.cookie) req.set('Cookie', this.cookie);
     const res = await (body ? req.send(body) : req);
@@ -61,3 +64,28 @@ export async function addMember(owner: Browser, role: MemberRole, phone = newPho
   const members = (await owner.send('get', '/members')).body.data as { id: string; phone: string }[];
   return { browser, phone, memberId: members.find((member) => member.phone === phone)!.id };
 }
+
+/** Connects as the table owner, which Row-Level Security does not limit. For preparing and checking data only. */
+export const ownerDb = new PrismaClient({ adapter: new PrismaPg({ connectionString: OWNER_URL }) });
+
+export const ADMIN_PASSWORD = 'a long password for our staff';
+
+export async function newAdmin() {
+  const phone = newPhone();
+  const { id } = await ownerDb.admin.create({
+    data: { name: 'Staff', phone, passwordHash: await hashPassword(ADMIN_PASSWORD) },
+  });
+  return { id, phone };
+}
+
+export async function signInAdmin() {
+  const { id, phone } = await newAdmin();
+  const browser = new Browser();
+  await browser.send('post', '/admin/auth/code', { phone, password: ADMIN_PASSWORD });
+  const res = await browser.send('post', '/admin/auth/login', { phone, password: ADMIN_PASSWORD, code: lastCode(phone) });
+  if (res.status !== 200) throw new Error(`Admin login failed: ${res.text}`);
+  return { browser, id, phone };
+}
+
+export const firmIdOf = async (browser: Browser): Promise<string> =>
+  (await browser.send('get', '/auth/me')).body.data.firm.id;

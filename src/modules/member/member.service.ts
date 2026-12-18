@@ -1,9 +1,10 @@
-import { withFirm } from '../../config/database.js';
+import { lockFirm, withFirm } from '../../config/database.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import { recordActivity } from '../activity/activity.service.js';
 import { revokeUserSessions } from '../auth/session.service.js';
+import { assertTeamRoom } from '../entitlement/entitlement.service.js';
 import type { MemberView } from './member.interface.js';
 import type { UpdateMemberInput } from './member.validation.js';
 
@@ -43,7 +44,7 @@ export function updateMember(
 ): Promise<MemberView> {
   return withFirm(firmId, async (tx) => {
     // One change at a time per firm. Otherwise two owners could remove each other and leave none.
-    await tx.$queryRaw`SELECT id FROM firms WHERE id = ${firmId}::uuid FOR UPDATE`;
+    await lockFirm(tx, firmId);
     const actor = await tx.firmMember.findFirst({ where: { firmId, userId, status: 'ACTIVE', role: 'OWNER' } });
     if (!actor) throw new AppError(403, 'FORBIDDEN', 'Your role does not allow this action');
 
@@ -52,6 +53,8 @@ export function updateMember(
     if (before.userId === userId) {
       throw new AppError(409, 'CANNOT_CHANGE_SELF', 'You cannot change your own role or status');
     }
+
+    if (before.status === 'DISABLED' && input.status === 'ACTIVE') await assertTeamRoom(tx, firmId);
 
     const after = await tx.firmMember.update({
       where: { id: memberId, firmId },

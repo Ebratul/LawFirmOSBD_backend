@@ -26,9 +26,17 @@ enum MemberStatus {
   DISABLED
 }
 
+/// SWITCH is on or off. MONTHLY is used up and starts again each month. CAPACITY is a maximum at any moment.
+enum FeatureKind {
+  SWITCH
+  MONTHLY
+  CAPACITY
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
+  ADMIN_LOGIN
 }
 
 /// The tenant. A solo lawyer is a firm with one member.
@@ -43,6 +51,11 @@ model Firm {
   invitations Invitation[]
   sessions    Session[]
   activities  ActivityLog[]
+
+  subscription Subscription?
+  overrides    FirmFeatureOverride[]
+  usage        UsageCounter[]
+  adminAudits  AdminAuditLog[]
 
   @@map("firms")
 }
@@ -149,4 +162,147 @@ model ActivityLog {
 
   @@index([firmId, createdAt])
   @@map("activity_logs")
+}
+
+/// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.
+model Feature {
+  key       String      @id @db.VarChar(40)
+  kind      FeatureKind
+  /// Turns the feature off for every firm, whatever their plan says.
+  isActive  Boolean     @default(true) @map("is_active")
+  sortOrder Int         @map("sort_order")
+
+  plans     PlanFeature[]
+  overrides FirmFeatureOverride[]
+  usage     UsageCounter[]
+
+  @@map("features")
+}
+
+model Plan {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  name               String   @unique @db.VarChar(60)
+  monthlyPricePoisha Int      @map("monthly_price_poisha")
+  /// An inactive plan cannot be given to a firm. Firms already on it keep it.
+  isActive           Boolean  @default(false) @map("is_active")
+  /// The plan a new firm starts on. Exactly one plan has this.
+  isTrial            Boolean  @default(false) @map("is_trial")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  features      PlanFeature[]
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+/// A feature without a row here is off in that plan.
+model PlanFeature {
+  planId     String @map("plan_id") @db.Uuid
+  featureKey String @map("feature_key") @db.VarChar(40)
+  /// Null means no limit. Always null for a SWITCH.
+  limit      Int?
+
+  plan    Plan    @relation(fields: [planId], references: [id])
+  feature Feature @relation(fields: [featureKey], references: [key])
+
+  @@id([planId, featureKey])
+  @@map("plan_features")
+}
+
+/// One per firm. Its status is worked out from the dates, so no scheduled job is needed.
+model Subscription {
+  firmId      String   @id @map("firm_id") @db.Uuid
+  planId      String   @map("plan_id") @db.Uuid
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(3)
+  periodEnd   DateTime @map("period_end") @db.Timestamptz(3)
+  graceEndsAt DateTime @map("grace_ends_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm Firm @relation(fields: [firmId], references: [id])
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([planId])
+  @@index([periodEnd])
+  @@map("subscriptions")
+}
+
+/// An exception for one firm. Wins over the plan until it expires.
+model FirmFeatureOverride {
+  firmId     String    @map("firm_id") @db.Uuid
+  featureKey String    @map("feature_key") @db.VarChar(40)
+  enabled    Boolean
+  limit      Int?
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  reason     String    @db.VarChar(200)
+  setById    String    @map("set_by_id") @db.Uuid
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm    Firm    @relation(fields: [firmId], references: [id])
+  feature Feature @relation(fields: [featureKey], references: [key])
+  setBy   Admin   @relation(fields: [setById], references: [id])
+
+  @@id([firmId, featureKey])
+  @@map("firm_feature_overrides")
+}
+
+/// Use of a MONTHLY feature. `month` is the first day of the month in Asia/Dhaka.
+model UsageCounter {
+  firmId     String   @map("firm_id") @db.Uuid
+  featureKey String   @map("feature_key") @db.VarChar(40)
+  month      DateTime @db.Date
+  used       Int
+
+  firm    Firm    @relation(fields: [firmId], references: [id])
+  feature Feature @relation(fields: [featureKey], references: [key])
+
+  @@id([firmId, featureKey, month])
+  @@map("usage_counters")
+}
+
+/// Our own staff. Separate from users, so no sign-up or firm role can lead here.
+model Admin {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  name         String   @db.VarChar(100)
+  phone        String   @unique @db.VarChar(16)
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  sessions  AdminSession[]
+  overrides FirmFeatureOverride[]
+  audits    AdminAuditLog[]
+
+  @@map("admins")
+}
+
+model AdminSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  adminId   String    @map("admin_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin Admin @relation(fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+/// Append-only record of everything our staff change.
+model AdminAuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  adminId   String   @map("admin_id") @db.Uuid
+  firmId    String?  @map("firm_id") @db.Uuid
+  action    String   @db.VarChar(60)
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  admin Admin @relation(fields: [adminId], references: [id])
+  firm  Firm? @relation(fields: [firmId], references: [id])
+
+  @@index([createdAt])
+  @@index([firmId, createdAt])
+  @@map("admin_audit_logs")
 }

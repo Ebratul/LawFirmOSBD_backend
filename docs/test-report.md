@@ -1,5 +1,21 @@
 # Test report
 
+## 18 December 2026: Phase 2, plans, limits and Super Admin
+
+| Check | How | Result |
+|---|---|---|
+| Type check | `npm run typecheck` in both projects | Passed |
+| Tests | `npm test`, 8 runs in a row | 112 of 112 passed each time, 9 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed four protections one at a time | Tests failed without the admin login check, the monthly limit, the team lock and the global switch |
+| Super Admin flow in Chrome | Login in two steps, plan, feature off and on, limits, subscription change, grace, expiry, suspension, audit, language | 31 of 31 checks passed, no server errors |
+| Phase 1 flow in Chrome | Repeated | 22 of 22 checks passed |
+| Layout | 7 admin pages at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+One test failed now and then. The cause was a real fault: the overview counted firms at slightly different moments, so the numbers could disagree while someone was signing up. All counts now come from one moment, and a test that failed in 3 of 4 runs before the fix covers it.
+
+No business module exists yet. The feature gate is proven with test routes, and on real routes with the team and SMS limits.
+
 ## 18 December 2026: Phase 1, accounts
 
 | Check | How | Result |

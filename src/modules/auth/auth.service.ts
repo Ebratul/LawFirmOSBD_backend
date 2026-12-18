@@ -7,6 +7,8 @@ import { hashPassword, verifyPassword } from '../../utils/crypto.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import { sendSms } from '../../utils/sms.js';
 import { recordActivity } from '../activity/activity.service.js';
+import { loadEntitlements } from '../entitlement/entitlement.service.js';
+import { startTrial } from '../subscription/subscription.service.js';
 import type { LoginInput, ResetPasswordInput, SignupInput } from './auth.validation.js';
 import { consumeOtp, createOtp } from './otp.service.js';
 import { createSession, revokeUserSessions } from './session.service.js';
@@ -44,6 +46,7 @@ export async function signup(input: SignupInput, userAgent: string | undefined):
       const user = await tx.user.create({ data: { name: input.name, phone: input.phone, passwordHash } });
       const firm = await tx.firm.create({ data: { name: input.firmName } });
       await tx.firmMember.create({ data: { firmId: firm.id, userId: user.id, role: 'OWNER' } });
+      await startTrial(tx, firm.id);
       await recordActivity(tx, {
         firmId: firm.id,
         actorId: user.id,
@@ -109,6 +112,7 @@ export function getMe(auth: AuthContext) {
       select: { role: true, firm: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'asc' },
     });
+    const { status, periodEnd, graceEndsAt, features } = await loadEntitlements(tx, auth.firmId);
     const firms = memberships.map(({ role, firm }) => ({ ...firm, role }));
     return {
       user,
@@ -116,6 +120,8 @@ export function getMe(auth: AuthContext) {
       role: auth.role,
       permissions: permissionsFor(auth.role),
       firms,
+      subscription: { status, periodEnd, graceEndsAt },
+      features: features.filter((feature) => feature.enabled).map((feature) => feature.key),
     };
   });
 }

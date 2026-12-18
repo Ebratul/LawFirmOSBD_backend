@@ -15,6 +15,18 @@ export function getAuth(res: Response): AuthContext {
   return auth;
 }
 
+export interface AdminContext {
+  sessionId: string;
+  adminId: string;
+}
+
+/** The signed-in Super Admin. Only valid after `authenticateAdmin`. */
+export function getAdmin(res: Response): AdminContext {
+  const admin = res.locals.admin as AdminContext | undefined;
+  if (!admin) throw new Error('getAdmin() used on a route without authenticateAdmin');
+  return admin;
+}
+
 /** Parsed input from `validateRequest`. */
 export function getValidated<T>(res: Response): T {
   return res.locals.validated as T;

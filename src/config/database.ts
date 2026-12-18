@@ -10,21 +10,35 @@ export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e
 
 export type Tx = Prisma.TransactionClient;
 
-/** Runs queries as one firm. Postgres hides every other firm's rows. */
-export function withFirm<T>(firmId: string, run: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.firm_id', ${firmId}, true)`;
-    return run(tx);
-  });
+/** Makes other changes to this firm wait, when a rule depends on several rows. */
+export async function lockFirm(tx: Tx, firmId: string): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM firms WHERE id = ${firmId}::uuid FOR UPDATE`;
 }
+
+interface TxOptions {
+  isolationLevel?: Prisma.TransactionIsolationLevel;
+}
+
+function scoped<T>(setting: string, value: string, run: (tx: Tx) => Promise<T>, options?: TxOptions): Promise<T> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config(${setting}, ${value}, true)`;
+    return run(tx);
+  }, options);
+}
+
+/** Runs queries as one firm. Postgres hides every other firm's rows. */
+export const withFirm = <T>(firmId: string, run: (tx: Tx) => Promise<T>): Promise<T> =>
+  scoped('app.firm_id', firmId, run);
 
 /**
  * Runs queries across firms. Only for steps that happen before the firm is known:
  * sign-up, login, session lookup and accepting an invitation.
  */
-export function withSystem<T>(run: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.system', 'on', true)`;
-    return run(tx);
-  });
-}
+export const withSystem = <T>(run: (tx: Tx) => Promise<T>): Promise<T> => scoped('app.system', 'on', run);
+
+/**
+ * For the Super Admin. Postgres opens only firms, members, subscriptions, overrides and usage.
+ * Never add a policy that lets this read clients, cases or documents.
+ */
+export const withPlatform = <T>(run: (tx: Tx) => Promise<T>, options?: TxOptions): Promise<T> =>
+  scoped('app.platform', 'on', run, options);
