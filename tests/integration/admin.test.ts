@@ -120,9 +120,10 @@ describe('database barriers', () => {
       hearings: await tx.hearing.count(),
       tasks: await tx.task.count(),
       appointments: await tx.appointment.count(),
+      documents: await tx.document.count(),
     }));
     expect(seen.firms).toBeGreaterThan(0);
-    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0, tasks: 0, appointments: 0 });
+    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0, tasks: 0, appointments: 0, documents: 0 });
   });
 
   it('does not let a firm change its own subscription or overrides', async () => {

@@ -1,5 +1,20 @@
 # Test report
 
+## 18 December 2026: Phase 3, documents
+
+| Check | How | Result |
+|---|---|---|
+| Type check, lint | Both projects | Passed |
+| Tests | `npm test` | 169 of 169 passed, 13 files, real PostgreSQL and a local S3 server |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Storage rules | `npm run storage:setup` on the local S3 server | 8 of 8 passed: wrong size refused, no replacing, no reading without a link |
+| Do the tests catch mistakes? | Removed five protections one at a time: the content check, the block on replacing a file, the firm lock, the finished-upload check, the case check | A test failed each time |
+| Flow in Chrome | Upload with progress, stopping, network failure, open, download, wrong and disguised files, archive, search, accountant, another firm, English | 35 of 35 checks passed, no server errors |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar | 22 of 22, 31 of 31, 34 of 34 and 41 of 41 passed |
+| Layout | 4 pages at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+Found and fixed: the server log contained the full address of each request, and so the names and phone numbers people searched for. It now holds only the path.
+
 ## 18 December 2026: Phase 3, tasks, appointments and calendar
 
 | Check | How | Result |
@@ -72,6 +87,7 @@ No business module exists yet. The feature gate is proven with test routes, and 
 
 ## Not tested
 
+- A real Cloudflare R2 bucket. Run `npm run storage:setup` against it first
 - Real SMS delivery: no provider is connected
 - Firefox, Safari, a real phone, a screen reader
 - Load and performance

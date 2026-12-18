@@ -21,6 +21,8 @@ export function createApp({ rateLimits = true }: { rateLimits?: boolean } = {}):
   app.use(
     pinoHttp({
       logger,
+      // The part after "?" can hold a client's name or phone, typed into a search.
+      serializers: { req: ({ id, method, url }: { id: string; method: string; url: string }) => ({ id, method, url: url.split('?')[0] }) },
       genReqId: (_req, res) => {
         const id = randomUUID();
         res.setHeader('X-Request-Id', id);

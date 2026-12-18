@@ -145,6 +145,23 @@ Needs the feature `CALENDAR`, and `calendar:read` or `calendar:write` (the accou
 
 The calendar leaves out hearings or tasks when the firm does not have that feature. With `memberId` it counts hearings of the cases that person is responsible for.
 
+### Documents
+
+Needs the feature `DOCUMENTS`, and `document:read` or `document:write` (everyone except the accountant). PDF, JPG, PNG, DOC and DOCX, up to 25 MB.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /documents` | `search`, `category`, `clientId` (also through a case), `caseId`, `archived`, `page`, `limit` | 200, newest first, only finished uploads |
+| `POST /documents` | `fileName`, `size` in bytes, `title`, `category`, and optionally `caseId` or `clientId`, not both | 201 `{ id, upload: { url, headers } }` |
+| `POST /documents/:documentId/finish` | | 204; the document appears in lists |
+| `GET /documents/:documentId/file` | `download` | 302 to a link that works for 60 seconds |
+| `PUT /documents/:documentId` | `title`, `category`, `caseId`, `clientId` | 204 |
+| `POST /documents/:documentId/archive`, `POST /documents/:documentId/restore` | | 204 |
+
+The file does not pass through the API. To upload: call `POST /documents`, send the file with `PUT` to `upload.url` with exactly `upload.headers`, then call `finish`. The upload link works once, for 10 minutes, and only for a file of the stated size. `finish` reads the start of the file and refuses it when the content is not what the name says. An upload that is not finished within an hour gives its space back when the firm next uploads something.
+
+Archived documents still count toward the storage limit.
+
 ### Subscription
 
 | Method and path | Permission | Result |
@@ -180,6 +197,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 400 | `VALIDATION_ERROR` | A field is missing, wrong or unknown |
 | 400 | `INVALID_JSON` | The body is not valid JSON |
 | 400 | `INVALID_OTP` | The code is wrong, expired, used, or tried too often |
+| 400 | `FILE_TYPE_MISMATCH` | The content of the file is not what its name says |
 | 401 | `UNAUTHENTICATED` | No valid session |
 | 401 | `INVALID_CREDENTIALS` | Wrong phone or password |
 | 403 | `FORBIDDEN` | The role does not allow it |
@@ -188,7 +206,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 403 | `FEATURE_LOCKED` | The firm does not have this feature |
 | 403 | `SUBSCRIPTION_EXPIRED` | A change was requested after the grace period |
 | 404 | `PLAN_NOT_FOUND` | No such plan |
-| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
+| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND`, `DOCUMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
 | 404 | `INVITATION_INVALID` | Expired, cancelled or used |
 | 409 | `ACCOUNT_EXISTS`, `ALREADY_MEMBER`, `CANNOT_CHANGE_SELF` | Conflict with the current state |
 | 409 | `LIMIT_REACHED` | The team is full; pending invitations count |
@@ -197,6 +215,8 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 409 | `CASE_CLOSED`, `CASE_OPEN` | The case is not in the state the action needs |
 | 409 | `TASK_FINISHED` | A finished task cannot be changed until it is opened again |
 | 409 | `NEXT_DATE_EXISTS`, `HEARING_RECORDED`, `HEARING_IN_FUTURE`, `RESULT_NOT_RECORDED` | The diary does not allow this step now |
+| 409 | `UPLOAD_MISSING` | `finish` was called, but the file did not arrive |
+| 409 | `STORAGE_FULL` | The file does not fit in the firm's storage limit |
 | 413 | `PAYLOAD_TOO_LARGE` | JSON body over 100 KB |
 | 429 | `RATE_LIMITED`, `OTP_COOLDOWN` | Too many requests or codes |
 | 429 | `QUOTA_REACHED` | This month's limit is used up |

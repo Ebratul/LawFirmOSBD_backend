@@ -19,6 +19,7 @@ This skill checks. It does not deploy.
 - [ ] The API port is not reachable from the internet, only from the Next.js server
 - [ ] The `lawfirmos_app` database role exists with its own strong password, and is neither owner nor superuser
 - [ ] Super Admins are created with `npm run admin:create`, and their phones are kept safe, because the login code goes there
+- [ ] `npm run storage:setup` shows 8 `ok` against the production bucket; public access and custom domains are off; the API uses a token with "Object Read & Write" for that bucket only
 - [ ] A real SMS provider is connected (production refuses to start with `SMS_DRIVER=console`)
 - [ ] Rate limiting uses a shared store if more than one instance runs
 - [ ] Migrations work with both the old and new code; a recent backup has been restored successfully in a test

@@ -7,7 +7,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 0. Foundation | Project ready to build on | Claude setup, docs, Express app, config, error handling, tests, UI preview | **Done** |
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
-| 3. Daily work (**all but documents done**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
+| 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
 | 4. Money and messages | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
@@ -36,13 +36,21 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - A task can link to a closed case, because work such as collecting a copy comes after the judgment.
 - A finished task can be opened again. A cancelled task or appointment leaves every list, and its row stays in the database.
 
-Still to build in Phase 3: documents. They need a decision on file storage first.
+- Files are kept in a private Cloudflare R2 bucket. The browser sends them straight to R2, so large scans do not slow the API. Any storage with the S3 interface can replace it.
+- Every file is opened through the API, which checks the person and the firm and then gives a link for 60 seconds. Someone who copies that link can use it until it ends.
+- The accountant has no access to documents, because they are privileged.
+- Documents are archived, never deleted. Archived files still use the firm's storage.
+- The document categories are proposals. **A practising lawyer should check them.**
 
 ## Left for later from Phase 3
 
 | Item | Phase |
 |---|---|
 | Reminders before a hearing, an appointment or a due date | 4 |
+| Deleting a document for good, to free its space | Needs the owner's decision |
+| Removing unfinished uploads on a schedule; until then the firm's next upload does it | 4 |
+| Virus scan of uploaded files | 5 |
+| Document versions, expiry dates and sharing with clients | After launch (approved list, P1) |
 | Recurring tasks, and a warning when two appointments overlap | When lawyers ask for it |
 | Several clients in one case, and several people responsible for one case | When lawyers ask for it |
 | Warning when a new client is the opposing party elsewhere, printable daily list, import from Excel | After launch (approved list, P1) |
@@ -51,7 +59,6 @@ Still to build in Phase 3: documents. They need a decision on file storage first
 
 | Item | Phase |
 |---|---|
-| Counting stored files against the storage limit | 3, with documents |
 | Firms sending a bKash or Nagad reference themselves; until then the Super Admin records it in the note | 5 |
 | A message to the firm before its subscription ends; until then only a banner | 4 |
 

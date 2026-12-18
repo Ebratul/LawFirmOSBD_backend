@@ -11,6 +11,8 @@ interface SubscriptionDates {
   plan: { isTrial: boolean };
 }
 
+const MB = 1024 * 1024;
+
 export function subscriptionStatus(
   subscription: SubscriptionDates | null,
   now = new Date(),
@@ -34,6 +36,12 @@ export function whereStatus(status: SubscriptionStatus, now = new Date()): Prism
   }
 }
 
+/** A database function, so the Super Admin can see the total without being able to read documents. */
+async function storageBytes(tx: Tx, firmId: string): Promise<number> {
+  const rows = await tx.$queryRaw<{ bytes: bigint }[]>`SELECT firm_storage_bytes(${firmId}::uuid) AS bytes`;
+  return Number(rows[0]?.bytes ?? 0);
+}
+
 /**
  * Answers "what can this firm use, and how much is left?" for every feature.
  * Order: switched off everywhere, then a valid override, then the plan. Otherwise off.
@@ -51,9 +59,12 @@ export async function loadEntitlements(tx: Tx, firmId: string): Promise<Entitlem
   const counters = await tx.usageCounter.findMany({ where: { firmId, month: currentMonth(now) } });
   const members = await tx.firmMember.count({ where: { firmId, status: 'ACTIVE' } });
 
+  const storedBytes = await storageBytes(tx, firmId);
+
   const usedOf = ({ key, kind }: { key: string; kind: string }): number | null => {
     if (kind === 'SWITCH') return null;
     if (key === 'TEAM_MEMBERS') return members;
+    if (key === 'STORAGE_MB') return Math.ceil(storedBytes / MB);
     return counters.find((counter) => counter.featureKey === key)?.used ?? 0;
   };
 
@@ -97,6 +108,14 @@ export async function assertTeamRoom(tx: Tx, firmId: string, reserved = 0): Prom
   const { limit, used } = assertFeature(await loadEntitlements(tx, firmId), 'TEAM_MEMBERS', true);
   if (limit !== null && (used ?? 0) + reserved >= limit) {
     throw new AppError(409, 'LIMIT_REACHED', 'Your plan has no room for another team member');
+  }
+}
+
+/** Makes sure a file fits. Lock the firm row first, so two uploads cannot take the last space together. */
+export async function assertStorageRoom(tx: Tx, firmId: string, bytes: number): Promise<void> {
+  const { limit } = assertFeature(await loadEntitlements(tx, firmId), 'STORAGE_MB', true);
+  if (limit !== null && (await storageBytes(tx, firmId)) + bytes > limit * MB) {
+    throw new AppError(409, 'STORAGE_FULL', 'Your plan has no space for this file');
   }
 }
 

@@ -8,7 +8,7 @@ paths:
 
 - `tests/unit/`: business rules with no network or database.
 - `tests/integration/`: HTTP requests through `createApp()`, against a real test database (`lawfirmos_test`). Do not mock the database. Helpers are in `tests/helpers.ts`.
-- Mock only services we do not control: SMS, payment gateway, AI provider, object storage.
+- Mock only services we do not control: SMS, payment gateway, AI provider. File storage runs on a local S3 server in Docker, so test against that.
 
 Every business endpoint needs tests for:
 

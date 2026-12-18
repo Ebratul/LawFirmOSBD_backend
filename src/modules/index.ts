@@ -6,6 +6,7 @@ import { createAuthRouter } from './auth/auth.router.js';
 import { calendarRouter } from './calendar/calendar.router.js';
 import { caseRouter } from './case/case.router.js';
 import { clientRouter } from './client/client.router.js';
+import { documentRouter } from './document/document.router.js';
 import { firmRouter } from './firm/firm.router.js';
 import { healthRouter } from './health/health.router.js';
 import { caseHearingRouter, hearingRouter } from './hearing/hearing.router.js';
@@ -33,6 +34,7 @@ export function createApiRouter(): Router {
   router.use('/tasks', taskRouter);
   router.use('/appointments', appointmentRouter);
   router.use('/calendar', calendarRouter);
+  router.use('/documents', documentRouter);
   router.use('/admin', createAdminRouter());
   return router;
 }

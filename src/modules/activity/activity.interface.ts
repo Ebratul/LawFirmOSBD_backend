@@ -26,13 +26,17 @@ export type ActivityAction =
   | 'task.reopened'
   | 'appointment.created'
   | 'appointment.updated'
-  | 'appointment.cancelled';
+  | 'appointment.cancelled'
+  | 'document.uploaded'
+  | 'document.updated'
+  | 'document.archived'
+  | 'document.restored';
 
 export interface NewActivity {
   firmId: string;
   actorId: string;
   action: ActivityAction;
-  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment';
+  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment' | 'document';
   entityId: string;
   /** Small facts for display. Never client data, codes or tokens. */
   metadata?: Record<string, string>;

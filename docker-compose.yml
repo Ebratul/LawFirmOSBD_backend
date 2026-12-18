@@ -1,4 +1,4 @@
-# Local development database only. Production uses its own credentials.
+# Local development database and file storage only. Production uses its own credentials.
 name: lawfirmosbd
 services:
   db:
@@ -16,5 +16,21 @@ services:
       test: ["CMD-SHELL", "pg_isready -U lawfirmos_owner -d lawfirmos"]
       interval: 2s
       retries: 20
+  # Speaks the same S3 language as Cloudflare R2.
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: ["--region", "auto", "--health", "/health", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: dev_storage_key
+      ROOT_SECRET_KEY: dev_storage_secret
+    ports:
+      - "127.0.0.1:5447:7070"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7070/health"]
+      interval: 2s
+      retries: 20
 volumes:
+  storage-data:
   db-data:

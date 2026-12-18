@@ -99,6 +99,25 @@ enum AppointmentStatus {
   CANCELLED
 }
 
+enum DocumentCategory {
+  VAKALATNAMA
+  PLEADING
+  PETITION
+  ORDER
+  EVIDENCE
+  DEED
+  IDENTITY
+  LETTER
+  OTHER
+}
+
+/// UPLOADING: space is reserved, but nobody can see it. FAILED: given up, and the file is removed.
+enum DocumentStatus {
+  UPLOADING
+  READY
+  FAILED
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -123,6 +142,7 @@ model Firm {
 
   tasks        Task[]
   appointments Appointment[]
+  documents    Document[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -164,6 +184,7 @@ model FirmMember {
   cases        LegalCase[]
   tasks        Task[]
   appointments Appointment[]
+  documents    Document[]
 
   @@unique([firmId, userId])
   @@index([userId])
@@ -259,6 +280,7 @@ model Client {
   firm         Firm          @relation(fields: [firmId], references: [id])
   cases        LegalCase[]
   appointments Appointment[]
+  documents    Document[]
 
   @@unique([firmId, id])
   @@index([firmId, name])
@@ -300,6 +322,7 @@ model LegalCase {
 
   tasks        Task[]
   appointments Appointment[]
+  documents    Document[]
 
   @@unique([firmId, id])
   @@index([firmId, status, createdAt])
@@ -383,6 +406,36 @@ model Appointment {
   @@index([firmId, clientId])
   @@index([firmId, caseId])
   @@map("appointments")
+}
+
+/// A file in the private storage, under firms/<firm>/<id>. Archived, never deleted.
+model Document {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  firmId       String           @map("firm_id") @db.Uuid
+  title        String           @db.VarChar(200)
+  category     DocumentCategory
+  fileName     String           @map("file_name") @db.VarChar(200)
+  contentType  String           @map("content_type") @db.VarChar(100)
+  /// In bytes.
+  size         Int
+  status       DocumentStatus   @default(UPLOADING)
+  /// A case or a client, or neither. Never both, because a case has its client.
+  caseId       String?          @map("case_id") @db.Uuid
+  clientId     String?          @map("client_id") @db.Uuid
+  uploadedById String           @map("uploaded_by_id") @db.Uuid
+  archivedAt   DateTime?        @map("archived_at") @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm       Firm       @relation(fields: [firmId], references: [id])
+  case       LegalCase? @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  client     Client?    @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+  uploadedBy FirmMember @relation(fields: [firmId, uploadedById], references: [firmId, userId], onDelete: Restrict)
+
+  @@index([firmId, status, createdAt])
+  @@index([firmId, caseId])
+  @@index([firmId, clientId])
+  @@map("documents")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

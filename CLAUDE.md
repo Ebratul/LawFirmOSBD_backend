@@ -4,23 +4,24 @@ Express API for LawFirmOSBD, a multi-tenant SaaS for Bangladeshi lawyers, chambe
 
 ## Status
 
-Phases 1 and 2 and the first part of Phase 3 (clients, cases, hearings, tasks, calendar) are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin. Document, fee and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
+Phases 1, 2 and 3 are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin, clients, cases, hearings, tasks, calendar, documents. Fee, message and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
 
 ## Stack
 
-Node 24, Express 5, TypeScript (strict, ESM), Zod 4, PostgreSQL 17, Prisma 7, Vitest and Supertest.
+Node 24, Express 5, TypeScript (strict, ESM), Zod 4, PostgreSQL 17, Prisma 7, Vitest and Supertest. Files in Cloudflare R2, through the S3 interface.
 
 ## Commands
 
 | Task | Command |
 |---|---|
-| Start the local database | `npm run db:up` |
+| Start the local database and file storage | `npm run db:up` |
 | Apply migrations locally | `npm run db:migrate` |
 | Generate the Prisma client | `npm run db:generate` |
 | Run the API in watch mode | `npm run dev` |
+| Create and check the file bucket | `npm run storage:setup` |
 | Create a Super Admin | `npm run admin:create` |
 | Type check | `npm run typecheck` |
-| All tests (needs the database) | `npm test` |
+| All tests (needs the database and file storage) | `npm test` |
 | One test file | `npx vitest run tests/unit/env.test.ts` |
 
 ## Rules that must never break
@@ -32,8 +33,9 @@ Node 24, Express 5, TypeScript (strict, ESM), Zod 4, PostgreSQL 17, Prisma 7, Vi
 5. **Every new firm-owned table gets Row-Level Security** in its migration, as in the first migration.
 6. **Access is enforced on the server.** Use `requirePermission(...)` on every private route.
 7. **Client data is privileged.** Never log request bodies, document text, codes, tokens or AI prompts.
-8. **Money is integer poisha**, never a float.
-9. **Validate every input with Zod** before a controller runs.
+8. **Files are reached only through `src/utils/storage.ts`.** Never log or store a signed link, and give one only after checking the person, the firm and the document.
+9. **Money is integer poisha**, never a float.
+10. **Validate every input with Zod** before a controller runs.
 
 ## Where things are
 
