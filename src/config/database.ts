@@ -10,9 +10,12 @@ export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: e
 
 export type Tx = Prisma.TransactionClient;
 
-/** Makes other changes to this firm wait, when a rule depends on several rows. */
+/**
+ * Makes other callers wait, when a rule depends on several rows of a firm. `NO KEY` lets ordinary inserts through,
+ * which only refer to the firm, so this cannot lock up with work that does not call it.
+ */
 export async function lockFirm(tx: Tx, firmId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM firms WHERE id = ${firmId}::uuid FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM firms WHERE id = ${firmId}::uuid FOR NO KEY UPDATE`;
 }
 
 interface TxOptions {

@@ -4,7 +4,7 @@ Express API for LawFirmOSBD, a multi-tenant SaaS for Bangladeshi lawyers, chambe
 
 ## Status
 
-Phases 1, 2 and 3 are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin, clients, cases, hearings, tasks, calendar, documents. Fee, message and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
+Phases 1, 2 and 3, and the fees of Phase 4, are built: firms, sign-up, login, password reset, invitations, roles, activity log, plans, per-firm features, usage limits, Super Admin, clients, cases, hearings, tasks, calendar, documents, fees, receipts. Message, report and AI modules are not built. The order of work is in `docs/implementation-plan.md`.
 
 ## Stack
 
@@ -34,7 +34,7 @@ Node 24, Express 5, TypeScript (strict, ESM), Zod 4, PostgreSQL 17, Prisma 7, Vi
 6. **Access is enforced on the server.** Use `requirePermission(...)` on every private route.
 7. **Client data is privileged.** Never log request bodies, document text, codes, tokens or AI prompts.
 8. **Files are reached only through `src/utils/storage.ts`.** Never log or store a signed link, and give one only after checking the person, the firm and the document.
-9. **Money is integer poisha**, never a float.
+9. **Money is integer poisha**, never a float. `fee_payments` is append-only. Anything that changes what is due calls `lockFirm` first.
 10. **Validate every input with Zod** before a controller runs.
 
 ## Where things are

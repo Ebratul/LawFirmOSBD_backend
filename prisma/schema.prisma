@@ -118,6 +118,15 @@ enum DocumentStatus {
   FAILED
 }
 
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  BANK
+  CHEQUE
+  OTHER
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -143,6 +152,8 @@ model Firm {
   tasks        Task[]
   appointments Appointment[]
   documents    Document[]
+  fees         Fee[]
+  feePayments  FeePayment[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -185,6 +196,7 @@ model FirmMember {
   tasks        Task[]
   appointments Appointment[]
   documents    Document[]
+  feePayments  FeePayment[]
 
   @@unique([firmId, userId])
   @@index([userId])
@@ -281,6 +293,8 @@ model Client {
   cases        LegalCase[]
   appointments Appointment[]
   documents    Document[]
+  fees         Fee[]
+  feePayments  FeePayment[]
 
   @@unique([firmId, id])
   @@index([firmId, name])
@@ -323,6 +337,8 @@ model LegalCase {
   tasks        Task[]
   appointments Appointment[]
   documents    Document[]
+  fees         Fee[]
+  feePayments  FeePayment[]
 
   @@unique([firmId, id])
   @@index([firmId, status, createdAt])
@@ -436,6 +452,71 @@ model Document {
   @@index([firmId, caseId])
   @@index([firmId, clientId])
   @@map("documents")
+}
+
+/// Money a client has agreed to pay the firm. It belongs to a case, or to a client when there is no case.
+/// What is due = fees that are not cancelled - payments, for the same case or client. It is never below zero.
+model Fee {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  firmId       String    @map("firm_id") @db.Uuid
+  caseId       String?   @map("case_id") @db.Uuid
+  clientId     String?   @map("client_id") @db.Uuid
+  title        String    @db.VarChar(150)
+  amountPoisha Int       @map("amount_poisha")
+  agreedOn     DateTime  @map("agreed_on") @db.Date
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm   Firm       @relation(fields: [firmId], references: [id])
+  case   LegalCase? @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  client Client?    @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+
+  @@index([firmId, caseId])
+  @@index([firmId, clientId])
+  @@map("fees")
+}
+
+/// Money received from a client. Append-only: the API role can insert and read, never change or delete.
+/// A wrong payment is cancelled by a second row with the same amount below zero, on the same day, so sums stay right.
+model FeePayment {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  firmId       String        @map("firm_id") @db.Uuid
+  caseId       String?       @map("case_id") @db.Uuid
+  clientId     String?       @map("client_id") @db.Uuid
+  amountPoisha Int           @map("amount_poisha")
+  paidOn       DateTime      @map("paid_on") @db.Date
+  method       PaymentMethod
+  /// Transaction or cheque number.
+  reference    String?       @db.VarChar(60)
+  /// As printed on the receipt, so it stays the same when the client is renamed.
+  payerName    String        @map("payer_name") @db.VarChar(150)
+  /// 1, 2, 3 in each firm without gaps. Null on a cancelling row.
+  receiptNo    Int?          @map("receipt_no")
+  /// What was still due just after this payment.
+  duePoisha    BigInt        @map("due_poisha")
+  /// Chosen by the browser, so a payment sent twice is saved once.
+  requestId    String?       @map("request_id") @db.Uuid
+  cancelsId    String?       @map("cancels_id") @db.Uuid
+  cancelReason String?       @map("cancel_reason") @db.VarChar(300)
+  receivedById String        @map("received_by_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  firm        Firm        @relation(fields: [firmId], references: [id])
+  case        LegalCase?  @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  client      Client?     @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+  receivedBy  FirmMember  @relation(fields: [firmId, receivedById], references: [firmId, userId], onDelete: Restrict)
+  cancels     FeePayment? @relation("cancellation", fields: [firmId, cancelsId], references: [firmId, id], onDelete: Restrict)
+  cancelledBy FeePayment? @relation("cancellation")
+
+  @@unique([firmId, id])
+  @@unique([firmId, receiptNo])
+  @@unique([firmId, requestId])
+  @@unique([firmId, cancelsId])
+  @@index([firmId, paidOn])
+  @@index([firmId, caseId])
+  @@index([firmId, clientId])
+  @@map("fee_payments")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

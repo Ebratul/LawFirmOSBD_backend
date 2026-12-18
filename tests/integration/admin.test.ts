@@ -111,6 +111,9 @@ describe('database barriers', () => {
     await owner.browser.send('post', `/cases/${caseId}/hearings`, { date: '2099-01-01', purpose: 'Order' });
     await owner.browser.send('post', '/tasks', { title: 'Private task' });
     await owner.browser.send('post', '/appointments', { title: 'Private', date: '2099-01-01', startTime: '10:00' });
+    await owner.browser.send('post', '/fees', { caseId, title: 'Private', amountPoisha: 500, agreedOn: '2026-01-01' });
+    const paid = { requestId: randomUUID(), caseId, amountPoisha: 500, paidOn: '2026-01-01', method: 'CASH' };
+    expect((await owner.browser.send('post', '/fee-payments', paid)).status).toBe(201);
     const seen = await withPlatform(async (tx) => ({
       firms: await tx.firm.count(),
       invitations: await tx.invitation.count(),
@@ -121,9 +124,11 @@ describe('database barriers', () => {
       tasks: await tx.task.count(),
       appointments: await tx.appointment.count(),
       documents: await tx.document.count(),
+      fees: await tx.fee.count(),
+      payments: await tx.feePayment.count(),
     }));
     expect(seen.firms).toBeGreaterThan(0);
-    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0, tasks: 0, appointments: 0, documents: 0 });
+    expect(seen).toMatchObject({ invitations: 0, activity: 0, clients: 0, cases: 0, hearings: 0, tasks: 0, appointments: 0, documents: 0, fees: 0, payments: 0 });
   });
 
   it('does not let a firm change its own subscription or overrides', async () => {

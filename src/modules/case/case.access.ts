@@ -34,6 +34,12 @@ export async function assertCase(tx: Tx, firmId: string, caseId: string): Promis
   if ((await tx.legalCase.count({ where: { id: caseId, firmId } })) === 0) throw caseNotFound();
 }
 
+export async function getCaseClientName(tx: Tx, firmId: string, caseId: string): Promise<string> {
+  const found = await tx.legalCase.findFirst({ where: { id: caseId, firmId }, select: { client: { select: { name: true } } } });
+  if (!found) throw caseNotFound();
+  return found.client.name;
+}
+
 /**
  * Holds the case row until the transaction ends. Every change to a case or its diary starts here,
  * so two people cannot give one case two next dates, or add a date while it is being closed.

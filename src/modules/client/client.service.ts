@@ -80,6 +80,16 @@ export async function lockCurrentClient(tx: Tx, firmId: string, clientId: string
   if (archived) throw new AppError(409, 'CLIENT_ARCHIVED', 'This client is archived');
 }
 
+/** For adding something to the record of a client, who may be archived. */
+export async function getClientName(tx: Tx, firmId: string, clientId: string): Promise<string> {
+  const client = await tx.client.findFirst({ where: { id: clientId, firmId }, select: { name: true } });
+  if (!client) throw notFound();
+  return client.name;
+}
+
+export const findClientIds = async (tx: Tx, firmId: string, search: string): Promise<string[]> =>
+  (await tx.client.findMany({ where: { firmId, OR: clientSearch(search) }, select: { id: true } })).map(({ id }) => id);
+
 const log = (tx: Tx, { firmId, userId }: AuthContext, action: ActivityAction, clientId: string) =>
   recordActivity(tx, { firmId, actorId: userId, action, entityType: 'client', entityId: clientId });
 

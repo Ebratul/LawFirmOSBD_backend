@@ -17,7 +17,9 @@ export type Permission =
   | 'calendar:read'
   | 'calendar:write'
   | 'document:read'
-  | 'document:write';
+  | 'document:write'
+  | 'fee:read'
+  | 'fee:write';
 
 /** Everyone who does court work. The clerk (muhuri) keeps the diary, so they can write too. */
 const COURT_WORK = [
@@ -26,14 +28,17 @@ const COURT_WORK = [
   'document:read', 'document:write',
 ] as const;
 
+/** The chamber's money. Not for everyone: the head of chamber decides who keeps the accounts. */
+const ACCOUNTS = ['fee:read', 'fee:write'] as const;
+
 /** `case:*` also covers the hearings of a case, and `calendar:*` covers appointments. */
 const ROLE_PERMISSIONS: Record<MemberRole, readonly Permission[]> = {
-  OWNER: [...COURT_WORK, 'case:close', 'firm:manage', 'member:manage', 'activity:read', 'subscription:read'],
+  OWNER: [...COURT_WORK, ...ACCOUNTS, 'case:close', 'firm:manage', 'member:manage', 'activity:read', 'subscription:read'],
   LAWYER: [...COURT_WORK, 'case:close'],
   JUNIOR: COURT_WORK,
   CLERK: COURT_WORK,
   // No documents: they are privileged, and the accounts do not need them.
-  ACCOUNTANT: ['member:read', 'subscription:read', 'client:read', 'case:read', 'task:read', 'task:write', 'calendar:read'],
+  ACCOUNTANT: [...ACCOUNTS, 'member:read', 'subscription:read', 'client:read', 'case:read', 'task:read', 'task:write', 'calendar:read'],
 };
 
 export function permissionsFor(role: MemberRole): readonly Permission[] {

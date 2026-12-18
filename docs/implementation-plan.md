@@ -8,7 +8,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
-| 4. Money and messages | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
+| 4. Money and messages (**fees and receipts done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
@@ -41,6 +41,24 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - The accountant has no access to documents, because they are privileged.
 - Documents are archived, never deleted. Archived files still use the firm's storage.
 - The document categories are proposals. **A practising lawyer should check them.**
+
+## Decided in Phase 4
+
+- Dues are counted for each case, or for the client when there is no case. Payments are not tied to a single fee, because clients pay in parts toward the whole case.
+- A payment cannot be larger than what is due. For an advance, the fee is added first.
+- A payment is never changed or deleted; the database refuses it. A wrong one is cancelled with a reason, by a second row with the same amount below zero, on the same day.
+- Only the head of chamber and the accountant see money. Lawyers, juniors and clerks do not. **The owner should confirm this**, because in many chambers the clerk collects cash.
+- A fee can be lowered, for a discount, but not below what was received.
+- The receipt is a page that prints on A5 or A4, or is saved as PDF by the browser. It has no place for a revenue stamp, VAT or tax. **An accountant should check what a receipt must show.**
+
+## Left for later from Phase 4
+
+| Item | Phase |
+|---|---|
+| SMS to the client about dues or a receipt | 4, with the SMS provider |
+| Payment dates agreed in advance (instalments), and what is overdue | When lawyers ask for it |
+| Expenses, monthly statement, export to Excel | After launch (approved list, later) |
+| Address, phone and logo of the chamber on the receipt | With chamber settings |
 
 ## Left for later from Phase 3
 

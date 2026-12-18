@@ -72,6 +72,12 @@ export function listCases(firmId: string, query: ListCasesQuery) {
   });
 }
 
+/** Every case of a client, or every case that matches a search. */
+export async function findCaseIds(tx: Tx, firmId: string, by: { clientId: string } | { search: string }): Promise<string[]> {
+  const where = 'clientId' in by ? { clientId: by.clientId } : { OR: caseSearch(by.search) };
+  return (await tx.legalCase.findMany({ where: { firmId, ...where }, select: { id: true } })).map(({ id }) => id);
+}
+
 export function getCase(firmId: string, caseId: string) {
   return withFirm(firmId, async (tx) => {
     const found = await tx.legalCase.findFirst({ where: { id: caseId, firmId }, select: detailSelect });

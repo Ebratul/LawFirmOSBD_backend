@@ -30,13 +30,18 @@ export type ActivityAction =
   | 'document.uploaded'
   | 'document.updated'
   | 'document.archived'
-  | 'document.restored';
+  | 'document.restored'
+  | 'fee.added'
+  | 'fee.updated'
+  | 'fee.cancelled'
+  | 'payment.received'
+  | 'payment.cancelled';
 
 export interface NewActivity {
   firmId: string;
   actorId: string;
   action: ActivityAction;
-  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment' | 'document';
+  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment' | 'document' | 'fee' | 'payment';
   entityId: string;
   /** Small facts for display. Never client data, codes or tokens. */
   metadata?: Record<string, string>;

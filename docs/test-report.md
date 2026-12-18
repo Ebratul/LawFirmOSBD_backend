@@ -1,5 +1,24 @@
 # Test report
 
+## 18 December 2026: Phase 4, fees and receipts
+
+| Check | How | Result |
+|---|---|---|
+| Type check, lint | Both projects | Passed |
+| Tests | `npm test` | 186 of 186 passed, 14 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed seven protections one at a time: the firm lock, the due limit, the repeat check, the second-cancel check, the fee limit, the archived-client check, the cancelled-fee filter | A test failed each time |
+| Payments at the same moment | 6 payments of 300 taka against 1000 due | 3 saved with receipts 1, 2, 3; 3 refused |
+| Firm isolation | 8 changes and reads from another firm, and the same 8 signed out | All 404, all 401 |
+| Flow in Chrome | Fee, part payment, lost connection after saving, receipt, print, cancelling, search, accountant, junior, another firm, English | 36 of 36 checks passed, no server errors |
+| Amount in words | 1 to 99 in Bangla read one by one; larger amounts in both languages | Correct |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar, documents | 22 of 22, 31 of 31, 34 of 34, 41 of 41 and 35 of 35 passed |
+| Layout | 6 pages at 1440, 1100, 768, 390 and 320 px; the receipt on A5 | No sideways scrolling; the receipt fits one page |
+
+Found and fixed: the printed receipt ran onto a second A5 page. A search for receipt 2 also listed every case with a 2 in its number.
+
+The case page now makes 10 requests to the API for a person who sees money. The limit of 600 a minute leaves room for about 55 such pages a minute. A test script reached it; a person should not.
+
 ## 18 December 2026: Phase 3, documents
 
 | Check | How | Result |
@@ -88,6 +107,7 @@ No business module exists yet. The feature gate is proven with test routes, and 
 ## Not tested
 
 - A real Cloudflare R2 bucket. Run `npm run storage:setup` against it first
+- A real printer
 - Real SMS delivery: no provider is connected
 - Firefox, Safari, a real phone, a screen reader
 - Load and performance

@@ -162,6 +162,30 @@ The file does not pass through the API. To upload: call `POST /documents`, send 
 
 Archived documents still count toward the storage limit.
 
+### Fees and payments
+
+What a client owes the firm and pays it. Not the same as what the firm pays us, which is under Subscription. Needs the feature `FEES`, and `fee:read` or `fee:write` (owner and accountant).
+
+Money belongs to one case, or to one client for work without a case. Due = fees that are not cancelled - payments, and it is never below zero. Amounts are integer poisha, at most one crore taka each.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /fees/totals` | `caseId` or `clientId` (with all their cases); neither for the whole firm | 200 `{ agreedPoisha, paidPoisha, duePoisha, paidTodayPoisha, paidThisMonthPoisha }` |
+| `GET /fees/dues` | `caseId`, `clientId`, `search` (as in `/cases`), `page`, `limit` | 200, cases and clients that owe money, largest first, with the client's phone |
+| `GET /fees` | `caseId`, `clientId`, `page`, `limit` | 200, newest first, without cancelled fees |
+| `POST /fees` | `caseId` or `clientId`, `title`, `amountPoisha`, `agreedOn` | 201 `{ id }` |
+| `PUT /fees/:feeId` | `title`, `amountPoisha`, `agreedOn` | 204 |
+| `POST /fees/:feeId/cancel` | | 204; cannot be undone |
+| `GET /fee-payments` | `caseId`, `clientId`, `search`, `from`, `to`, `page`, `limit` | 200, newest first. `cancelled` is `null` or `{ reason, at, by }` |
+| `POST /fee-payments` | `requestId`, `caseId` or `clientId`, `amountPoisha`, `paidOn`, `method` (`CASH`, `BKASH`, `NAGAD`, `BANK`, `CHEQUE`, `OTHER`), and optionally `reference`, `payerName` | 201 `{ id }` |
+| `GET /fee-payments/:paymentId` | | 200, everything on the receipt |
+| `POST /fee-payments/:paymentId/cancel` | `reason` | 204; cannot be undone |
+
+- `requestId` is a UUID made by the browser for each payment. Sending the same one again returns the first payment and saves nothing new. With other details it gives 409.
+- Receipt numbers are 1, 2, 3 in each firm, without gaps. A cancelled payment keeps its number.
+- A `search` of up to 6 digits in `/fee-payments` means that receipt number only. Find a case with its year, `123/2026`.
+- `duePoisha` of a payment is what was due just after it, and `payerName` is kept as written, so a receipt never changes.
+
 ### Subscription
 
 | Method and path | Permission | Result |
@@ -206,7 +230,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 403 | `FEATURE_LOCKED` | The firm does not have this feature |
 | 403 | `SUBSCRIPTION_EXPIRED` | A change was requested after the grace period |
 | 404 | `PLAN_NOT_FOUND` | No such plan |
-| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND`, `DOCUMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
+| 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND`, `DOCUMENT_NOT_FOUND`, `FEE_NOT_FOUND`, `PAYMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
 | 404 | `INVITATION_INVALID` | Expired, cancelled or used |
 | 409 | `ACCOUNT_EXISTS`, `ALREADY_MEMBER`, `CANNOT_CHANGE_SELF` | Conflict with the current state |
 | 409 | `LIMIT_REACHED` | The team is full; pending invitations count |
@@ -217,6 +241,9 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 409 | `NEXT_DATE_EXISTS`, `HEARING_RECORDED`, `HEARING_IN_FUTURE`, `RESULT_NOT_RECORDED` | The diary does not allow this step now |
 | 409 | `UPLOAD_MISSING` | `finish` was called, but the file did not arrive |
 | 409 | `STORAGE_FULL` | The file does not fit in the firm's storage limit |
+| 409 | `PAYMENT_TOO_LARGE`, `FEE_BELOW_PAID` | The case or client would have paid more than the fees |
+| 409 | `PAYMENT_ALREADY_SAVED` | This `requestId` was used for a payment with other details |
+| 409 | `FEE_CANCELLED` | A cancelled fee cannot be changed |
 | 413 | `PAYLOAD_TOO_LARGE` | JSON body over 100 KB |
 | 429 | `RATE_LIMITED`, `OTP_COOLDOWN` | Too many requests or codes |
 | 429 | `QUOTA_REACHED` | This month's limit is used up |
