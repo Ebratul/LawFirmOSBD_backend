@@ -14,6 +14,7 @@ import { caseHearingRouter, hearingRouter } from './hearing/hearing.router.js';
 import { createInvitationRouter } from './invitation/invitation.router.js';
 import { memberRouter } from './member/member.router.js';
 import { reminderRouter } from './reminder/reminder.router.js';
+import { reportRouter } from './report/report.router.js';
 import { subscriptionRouter } from './subscription/subscription.router.js';
 import { taskRouter } from './task/task.router.js';
 import { userRouter } from './user/user.router.js';
@@ -40,6 +41,7 @@ export function createApiRouter(): Router {
   router.use('/fees', feeRouter);
   router.use('/fee-payments', feePaymentRouter);
   router.use('/reminders', reminderRouter);
+  router.use('/reports', reportRouter);
   router.use('/admin', createAdminRouter());
   return router;
 }

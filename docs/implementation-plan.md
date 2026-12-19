@@ -8,7 +8,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
-| 4. Money and messages (**fees, receipts and hearing SMS done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
+| 4. Money and messages (**fees, receipts, hearing SMS and reports done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
@@ -55,6 +55,8 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - It is sent the day before, from 10:00 to 21:00. Chambers sit in the evening and write the diary then, so a date entered at 8 pm still goes out.
 - It names the chamber, the date, the case number and the court. It never names the other side or the subject, because others may see the phone.
 - After a failure where the message may have arrived, it is not sent twice. The list shows in red whom to call.
+- Reports are for the head of chamber, lawyers and the accountant. Lawyers see the work without the money. Juniors and clerks have no reports.
+- A report shows one month beside the month before, and how things stand now. It stores nothing: every number is counted from the cases and receipts themselves.
 
 ### How a chamber works, as assumed here
 
@@ -74,7 +76,8 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | Item | Phase |
 |---|---|
 | Real SMS provider. It must throw `SmsRejected` only when the message was certainly not delivered | 4, when the owner chooses a company |
-| Call and meeting notes, message templates, reports | 4, next |
+| Call and meeting notes, message templates | 4, next |
+| Reports over a longer time, for one person, or as an Excel file | When lawyers ask for it |
 | Handing over cash that a clerk or junior received, and how much each still holds | When lawyers ask for it |
 | SMS to the client about dues or a receipt | 4, with the SMS provider |
 | Payment dates agreed in advance (instalments), and what is overdue | When lawyers ask for it |

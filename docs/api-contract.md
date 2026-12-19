@@ -204,6 +204,19 @@ An SMS to the client the day before a hearing. Needs the feature `COMMUNICATION`
 - The API process looks every minute and sends between 10:00 and 21:00 in Dhaka. A hearing gets one message for each date. A refused message is tried 3 times, 10 minutes apart. One with an unknown result is never sent again.
 - A long text counts as several SMS against the monthly limit, as the provider charges it. Nothing is sent when the limit is used up, the feature is locked, or the subscription has ended.
 
+### Reports
+
+Needs the feature `REPORTS`, and `report:read` (owner, lawyer, accountant).
+
+| Method and path | Filters | Result |
+|---|---|---|
+| `GET /reports/month` | `month` (`2026-12`; this month when left out) | 200 `{ current, previous }`, two months in the same form: `{ month, work, money }` |
+| `GET /reports/open-cases` | | 200 `{ total, categories, courtLevels, responsible }`, as they are now, the largest first |
+
+- `money` is `null` without `fee:read` or the feature `FEES`. `work` is `null` without the feature `CASES`, and `work.hearings` without `HEARINGS`.
+- Hearings, payments, fees and closed cases count by their own day. New cases and clients count by the day they were written here, in Dhaka time.
+- Cancelled hearings, fees and payments are left out. A payment cancelled later changes the report of the month it was paid in.
+
 ### Subscription
 
 | Method and path | Permission | Result |

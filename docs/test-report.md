@@ -1,5 +1,20 @@
 # Test report
 
+## 19 December 2026: Phase 4, reports
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test` | 212 of 212 passed, 16 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed eight rules one at a time, such as the money permission, leaving out cancelled payments, and months in Dhaka time | A test failed for seven. The eighth, counting only closed cases, is also kept by clearing the closing date when a case is opened again |
+| Same numbers everywhere | Money of this month in the report and on the fees page, above the limit of a 4-byte number | Equal |
+| Flow in Chrome | Empty report, full month, month before, wrong months, links, printing, lawyer, clerk, English | 12 of 12 checks passed, no server errors |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar, documents, fees, hearing SMS | All passed, no server errors |
+| Layout | The report at 1440, 1100, 768, 390 and 320 px, and on A4 | No sideways scrolling; the month and the present fill a page each |
+
+Found and fixed: on paper, the amounts ran over their labels and a card was cut between two pages.
+
 ## 19 December 2026: Phase 4, hearing SMS, and receipts by everyone at court
 
 | Check | How | Result |
