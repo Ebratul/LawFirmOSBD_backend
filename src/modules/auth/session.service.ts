@@ -3,6 +3,7 @@ import { AppError } from '../../utils/app-error.js';
 import { hashToken, newToken } from '../../utils/crypto.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import { SESSION_DAYS, type SignedIn } from '../../utils/session-cookie.js';
+import { openFirm } from '../firm/firm.access.js';
 import { trustDevice } from './device.service.js';
 
 interface NewSession {
@@ -36,7 +37,7 @@ const live = () => ({ revokedAt: null, expiresAt: { gt: new Date() } });
 export function findSession(token: string): Promise<AuthContext | undefined> {
   return withSystem(async (tx) => {
     const session = await tx.session.findFirst({
-      where: { tokenHash: hashToken(token), ...live(), firm: { status: 'ACTIVE' } },
+      where: { tokenHash: hashToken(token), ...live(), firm: openFirm() },
       select: { id: true, userId: true, firmId: true, seenAt: true },
     });
     if (!session) return undefined;

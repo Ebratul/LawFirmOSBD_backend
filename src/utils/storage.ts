@@ -1,6 +1,7 @@
+import { Readable } from 'node:stream';
 import {
-  CreateBucketCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, NotFound, PutBucketCorsCommand,
-  PutObjectCommand, S3Client,
+  CreateBucketCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, NoSuchKey, NotFound,
+  PutBucketCorsCommand, PutObjectCommand, S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env.js';
@@ -92,6 +93,31 @@ export async function storedSize(key: string): Promise<number | undefined> {
 export async function readPart(key: string, range: string): Promise<Buffer> {
   const { Body } = await client.send(new GetObjectCommand({ Bucket, Key: key, Range: range }));
   return Buffer.from((await Body?.transformToByteArray()) ?? []);
+}
+
+/** The whole file as a stream. Undefined when it is not there. */
+export async function openFile(key: string, signal: AbortSignal): Promise<Readable | undefined> {
+  try {
+    const { Body } = await client.send(new GetObjectCommand({ Bucket, Key: key }), { abortSignal: signal });
+    if (!(Body instanceof Readable)) throw new Error('The storage sent no stream');
+    return Body;
+  } catch (error) {
+    if (error instanceof NoSuchKey) return undefined;
+    throw error;
+  }
+}
+
+/** Removes every file whose key starts like this, also uploads that were never finished. Returns how many. */
+export async function removeFolder(prefix: string): Promise<number> {
+  if (!prefix.endsWith('/')) throw new Error('A folder ends with a slash');
+  let removed = 0;
+  for (;;) {
+    // Always the first page, because the files of the last one are gone.
+    const { Contents = [] } = await client.send(new ListObjectsV2Command({ Bucket, Prefix: prefix, MaxKeys: 100 }));
+    if (Contents.length === 0) return removed;
+    await Promise.all(Contents.map(({ Key }) => removeFile(Key!)));
+    removed += Contents.length;
+  }
 }
 
 export async function removeFile(key: string): Promise<void> {

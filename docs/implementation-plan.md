@@ -75,6 +75,12 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - The landing page takes its prices from the plans. A plan appears there when the Super Admin gives it a price and switches it on.
 - The privacy policy and terms are **drafts**. They say so on the page until `LEGAL_DATE` is set, and the server does not start without it.
 - Whoever opens an account is told that they accept both texts. No separate record is kept; the date of the account shows it.
+- An owner can download everything of the chamber, also after the subscription ended, so that nobody stays only because their files are with us. Records come as Excel, which chambers know, and papers in folders named after the client and the case.
+- Only owners, and only after giving the password again, because one click carries out every client's secrets.
+- An owner can delete the chamber. It waits 14 days, and every owner gets an SMS, because a chamber cannot get these papers back. Any owner can cancel. During those days all work goes on.
+- A suspended chamber is not deleted, since it may be suspended because of a dispute or an order.
+- After that nothing of the chamber stays except our own log of its account and payments, and the date with three numbers (clients, cases, documents).
+- People who belong to no other chamber lose their account with it.
 - The steps are in `docs/deployment.md`. **Where personal data may be kept should be checked by a lawyer before a server is chosen** (Personal Data Protection Act, 63 of 2026).
 
 ### How a chamber works, as assumed here
@@ -98,7 +104,6 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | Renting the server, domain and R2 | The owner's choice |
 | Prices, support phone, name and address of the operator | The owner |
 | Approval of the privacy policy and terms | A lawyer; the questions are below |
-| A tool that gives a chamber a copy of its data, and one that deletes a chamber. The texts promise both within 30 days; until then it is work by hand in the database and the file storage | Approval |
 | An independent security test by somebody else, before many firms use it | The owner's choice |
 | A message when a backup fails; until then `docker compose ps` shows it | An address to send it to |
 

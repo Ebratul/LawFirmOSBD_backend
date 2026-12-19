@@ -4,12 +4,13 @@
  */
 import { randomUUID } from 'node:crypto';
 import { env } from '../config/env.js';
-import { downloadLink, prepareBucket, removeFile, uploadLink } from '../utils/storage.js';
+import { downloadLink, prepareBucket, removeFolder, uploadLink } from '../utils/storage.js';
 
 await prepareBucket();
 
 const content = 'LawFirmOSBD storage check';
-const file = { key: `check/${randomUUID()}`, contentType: 'text/plain', fileName: 'পরীক্ষা.txt', size: content.length };
+const folder = `check/${randomUUID()}/`;
+const file = { key: `${folder}file`, contentType: 'text/plain', fileName: 'পরীক্ষা.txt', size: content.length };
 const { url, headers } = await uploadLink(file);
 const put = async (body: string) => (await fetch(url, { method: 'PUT', headers, body })).status;
 const download = async () => fetch(await downloadLink(file, false));
@@ -33,9 +34,9 @@ try {
   checks.push(['downloads it under its own name', /^attachment.*%E0%A6%AA/.test(res.headers.get('content-disposition') ?? '')]);
   checks.push(['hides it without a link', !(await fetch(url.split('?')[0] ?? url)).ok]);
 } finally {
-  await removeFile(file.key);
+  const removed = await removeFolder(folder);
+  checks.push(['finds a whole folder and removes it', removed === 1 && (await download()).status === 404]);
 }
-checks.push(['removes it', (await download()).status === 404]);
 
 for (const [name, passed] of checks) console.log(passed ? 'ok  ' : 'FAIL', name);
 if (checks.some(([, passed]) => !passed)) process.exitCode = 1;

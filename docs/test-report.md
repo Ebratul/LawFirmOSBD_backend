@@ -1,5 +1,21 @@
 # Test report
 
+## 20 December 2026: Phase 5, copy of a chamber and deleting it
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test`, 3 times in a row | 279 of 279 passed each time, 23 files, real PostgreSQL and a real S3 server |
+| Nothing left behind | A chamber with a row in **every** table that has a `firm_id`, read from the database itself, was deleted beside an equal one | 0 rows and 0 files left; the other chamber unchanged. A new table that is forgotten fails this test |
+| Do the tests catch mistakes? | Removed 17 protections one at a time, such as the password, the waiting time, whose session the download belongs to | 16 failed a test at once. The 17th, leaving the files of a suspended chamber alone, had no test; it has one now |
+| Flow in Chrome | Password, saving both files, wrong name, banner for owner and lawyer, SMS, cancelling, Super Admin, closed after the day | All passed, no server errors |
+| Downloaded files | Opened with openpyxl, LibreOffice and Python's zipfile | All sheets and the Bangla file names are read correctly |
+| Layout | Settings with the banner at 1440, 768 and 320 px | No sideways scrolling |
+
+Also fixed: one older SMS test failed when the tests ran before noon. The code it tests was right.
+
+Not checked: a chamber with many gigabytes of papers, Microsoft Excel itself, real R2, and a real SMS. The activity sheet shows the short English names of actions, such as `client.created`.
+
 ## 19 December 2026: Phase 5, landing page, privacy policy and terms
 
 | Check | How | Result |

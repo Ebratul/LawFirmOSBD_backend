@@ -64,7 +64,7 @@ src/
 ├── app.ts, server.ts
 ├── config/        environment, database, permissions, features, logger
 ├── middlewares/   authenticate, requirePermission, requireFeature, validateRequest, rate limits
-├── modules/       activity, admin, appointment, auth, calendar, case, client, document, entitlement, fee, firm, health, hearing, invitation, member, subscription, task, user
+├── modules/       activity, admin, appointment, auth, calendar, case, client, document, entitlement, export, fee, firm, health, hearing, invitation, member, subscription, task, user
 │   └── member/    member.router.ts, .controller.ts, .service.ts, .interface.ts, .validation.ts
 └── utils/
 prisma/            schema and migrations

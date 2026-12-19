@@ -2,6 +2,7 @@ import type { Request, RequestHandler, Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { AppError } from '../utils/app-error.js';
 import { hashToken } from '../utils/crypto.js';
+import { getAuth } from '../utils/request-context.js';
 import { ADMIN_COOKIE, SESSION_COOKIE } from '../utils/session-cookie.js';
 
 interface LimitOptions {
@@ -27,6 +28,10 @@ export function limitRequests({ windowMinutes, limit, key, onlyFailures }: Limit
     },
   });
 }
+
+/** For a signed-in person who must type the password again. Call it once for each router, after `authenticate`. */
+export const limitPasswords = (): RequestHandler =>
+  limitRequests({ windowMinutes: 15, limit: 10, onlyFailures: true, key: (_req, res) => getAuth(res).userId });
 
 /** One signed-in browser, or the address of a visitor who is not signed in. */
 export function browserKey(req: Request): string {

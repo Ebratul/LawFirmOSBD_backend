@@ -29,8 +29,8 @@ Node 24, Express 5, TypeScript (strict, ESM), Zod 4, PostgreSQL 17, Prisma 7, Vi
 1. **Tenant isolation.** Every query on firm data runs inside `withFirm(firmId, ...)` **and** filters by `firmId`. The `firmId` comes from `getAuth(res)`, never from the request.
 2. **`withSystem` is only for steps before the firm is known:** sign-up, login, session lookup, accepting an invitation. A background job may use it only to list the firms that have work, then uses `withFirm` for each.
 3. **`withPlatform` is only for `src/modules/admin`.** Never add a policy that lets it read clients, cases or documents.
-4. **Every business route uses `requireFeature(key)`** after `requirePermission`. It also blocks changes after the subscription ends. Count monthly use with `consumeMonthly` in the same transaction.
-5. **Every new firm-owned table gets Row-Level Security** in its migration, as in the first migration.
+4. **Every business route uses `requireFeature(key)`** after `requirePermission`. It also blocks changes after the subscription ends. The exceptions are the copy and the deletion of a firm, which must always work. Count monthly use with `consumeMonthly` in the same transaction.
+5. **Every new firm-owned table gets Row-Level Security** in its migration, as in the first migration, and a line in `app_delete_firm`.
 6. **Access is enforced on the server.** Use `requirePermission(...)` on every private route.
 7. **Client data is privileged.** Never log request bodies, document text, codes, tokens or AI prompts.
 8. **Files are reached only through `src/utils/storage.ts`.** Never log or store a signed link, and give one only after checking the person, the firm and the document.

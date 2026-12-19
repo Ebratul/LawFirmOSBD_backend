@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { PrismaPg } from '@prisma/adapter-pg';
 import type { Express } from 'express';
 import request from 'supertest';
@@ -43,18 +44,28 @@ export class Browser {
   cookie: string | undefined;
   /** Makes it a known device. It stays after signing out, as in a real browser. */
   device: string | undefined;
+  /** Given after the password, for downloading the whole firm. */
+  exportPass: string | undefined;
 
   async send(method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, body?: object) {
     const req = request(app)[method](`/api/v1${path}`).set('Origin', ORIGIN);
-    const cookies = [this.cookie, this.device].filter(Boolean).join('; ');
+    const cookies = [this.cookie, this.device, this.exportPass].filter(Boolean).join('; ');
     if (cookies) req.set('Cookie', cookies);
     const res = await (body ? req.send(body) : req);
     for (const set of (res.headers['set-cookie'] ?? []) as string[]) {
       const cookie = set.split(';')[0]!;
       if (cookie.startsWith('lfos_device_')) this.device = cookie;
+      else if (cookie.startsWith('lfos_export=')) this.exportPass = cookie;
       else this.cookie = cookie;
     }
     return res;
+  }
+
+  async download(path: string): Promise<{ status: number; headers: Headers; body: Buffer }> {
+    const { port } = app.address() as AddressInfo;
+    const cookie = [this.cookie, this.exportPass].filter(Boolean).join('; ');
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, { headers: { cookie } });
+    return { status: res.status, headers: res.headers, body: Buffer.from(await res.arrayBuffer()) };
   }
 }
 
@@ -124,6 +135,18 @@ export async function addClient(browser: Browser, change = {}): Promise<string> 
   const res = await browser.send('post', '/clients', { type: 'INDIVIDUAL', name: 'Test Client', ...change });
   if (res.status !== 201) throw new Error(`Client failed: ${res.text}`);
   return res.body.data.id;
+}
+
+/** Uploads a small PDF file, as a browser does. */
+export async function addDocument(browser: Browser, change = {}, text = 'A court order'): Promise<string> {
+  const content = Buffer.from(`%PDF-1.7\n${text}`);
+  const started = await browser.send('post', '/documents', { title: 'Order', category: 'ORDER', fileName: 'order.pdf', size: content.length, ...change });
+  if (started.status !== 201) throw new Error(`Upload failed: ${started.text}`);
+  const { id, upload } = started.body.data;
+  await fetch(upload.url, { method: 'PUT', body: new Uint8Array(content), headers: upload.headers });
+  const res = await browser.send('post', `/documents/${id}/finish`);
+  if (res.status !== 204) throw new Error(`Finish failed: ${res.text}`);
+  return id;
 }
 
 export async function addCase(browser: Browser, change = {}) {

@@ -1,8 +1,8 @@
 import { Router, type Response } from 'express';
 import { authenticate } from '../../middlewares/authenticate.js';
-import { limitRequests } from '../../middlewares/rate-limit.js';
+import { limitPasswords, limitRequests } from '../../middlewares/rate-limit.js';
 import { validateRequest } from '../../middlewares/validate-request.js';
-import { getAuth, getValidated } from '../../utils/request-context.js';
+import { getValidated } from '../../utils/request-context.js';
 import * as authController from './auth.controller.js';
 import { knownDevice } from './auth.service.js';
 import {
@@ -33,12 +33,6 @@ export function createAuthRouter(): Router {
       return (await knownDevice(phone, authController.browserOf(req))) ?? phone;
     },
   });
-  const passwordLimit = limitRequests({
-    windowMinutes: 15,
-    limit: 10,
-    onlyFailures: true,
-    key: (_req, res: Response) => getAuth(res).userId,
-  });
 
   const otp = [otpLimit, validateRequest({ body: requestOtpBody })];
   router.post('/signup/otp', ...otp, authController.requestSignupOtp);
@@ -49,7 +43,7 @@ export function createAuthRouter(): Router {
 
   router.get('/me', authenticate, authController.getMe);
   router.post('/switch-firm', authenticate, validateRequest({ body: switchFirmBody }), authController.switchFirm);
-  router.put('/two-step', authenticate, passwordLimit, validateRequest({ body: twoStepBody }), authController.setTwoStep);
+  router.put('/two-step', authenticate, limitPasswords(), validateRequest({ body: twoStepBody }), authController.setTwoStep);
   router.get('/sessions', authenticate, authController.listMySessions);
   router.post('/sessions/end-others', authenticate, authController.endMyOtherSessions);
   router.delete('/sessions/:sessionId', authenticate, validateRequest({ params: sessionParams }), authController.endMySession);

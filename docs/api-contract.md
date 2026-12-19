@@ -59,7 +59,7 @@ All are implemented. "Public" needs no session; "Signed in" needs one.
 | `POST /auth/login` | Public | `phone`, `password`, and `code` in the second step | 200 and a session, in the firm used last; or 202 `{ signedIn: false, resendAfterSeconds }` when a code was sent and is needed |
 | `POST /auth/password/otp` | Public | `phone` | 202, same reply for unknown numbers |
 | `POST /auth/password/reset` | Public | `phone`, `code`, `password` | 204; ends every session of this person, and forgets every known device but this one |
-| `GET /auth/me` | Signed in | | 200 `{ user, twoStep: { enabled, required }, firm, role, permissions, firms, subscription, features }`; `features` lists what the firm can use now |
+| `GET /auth/me` | Signed in | | 200 `{ user, twoStep: { enabled, required }, firm, role, permissions, firms, subscription, features }`; `firm.deletionDueAt` is set while the firm waits to be deleted; `features` lists what the firm can use now |
 | `POST /auth/switch-firm` | Signed in | `firmId` | 204; 404 if not a member |
 | `POST /auth/logout` | Signed in | | 204 |
 | `PUT /auth/two-step` | Signed in | `enabled`, `password` | 204; 400 `WRONG_PASSWORD`, 409 `TWO_STEP_REQUIRED` for an owner who turns it off |
@@ -80,6 +80,20 @@ A code has 6 digits, lasts 5 minutes, works once and allows 5 tries. A number ca
 | `GET /members` | `member:read` | | 200, the whole team, disabled members included |
 | `PATCH /members/:memberId` | `member:manage` | `role`, `status` (one or both) | 200; `DISABLED` ends that person's sessions in this firm |
 | `GET /activity?page&limit` | `activity:read` | | 200, newest first, paginated |
+
+### A copy of the firm, and deleting it
+
+Only for owners (`firm:manage`). No feature or subscription is needed, so a firm that stopped paying can still take its data and leave.
+
+| Method and path | Body | Result |
+|---|---|---|
+| `POST /firm/export` | `password` | 200 `{ documents: [{ part, files, bytes }] }`, and a cookie that opens the two paths below for 60 minutes, in this session only; 400 `WRONG_PASSWORD` |
+| `GET /firm/export/records` | | Excel file with every record, one sheet for each kind; 403 `EXPORT_PASS_NEEDED` |
+| `GET /firm/export/documents/:part` | | Zip file with the documents, archived ones included, at most 500 MB or 2000 files in a part; 403 `EXPORT_PASS_NEEDED`, 404 `EXPORT_PART_NOT_FOUND` |
+| `POST /firm/deletion` | `password`, `firmName` | 200 `{ deletionDueAt }`, the end of the 14th day in Dhaka. Every owner gets an SMS. 400 `WRONG_PASSWORD`, `WRONG_FIRM_NAME`; 409 `DELETION_PENDING` |
+| `DELETE /firm/deletion` | | 204; any owner can cancel |
+
+Until that time the firm works as before. After it nobody can sign in, and within about two hours every row and file is gone. While the Super Admin has suspended a firm, nothing is deleted; activating it starts a new 14 days. We keep our own log of the firm's account, with the payments it made to us, and the date and numbers of what was deleted.
 
 ### Invitations
 
@@ -271,7 +285,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | `GET /admin/overview` | | 200, counts by status, expected monthly amount, usage, subscriptions ending within 7 days |
 | `GET /admin/firms?search&status&page&limit` | | 200, paginated; searches name, owner and phone |
 | `GET /admin/firms/:firmId` | | 200, owners, entitlements and overrides |
-| `PATCH /admin/firms/:firmId` | `status` (`ACTIVE`, `SUSPENDED`), `reason` | 204 |
+| `PATCH /admin/firms/:firmId` | `status` (`ACTIVE`, `SUSPENDED`), `reason` | 204; activating a firm that waits to be deleted starts its 14 days again |
 | `PUT /admin/firms/:firmId/subscription` | `planId`, `periodEnd` (`YYYY-MM-DD`), `note` | 204 |
 | `PUT /admin/firms/:firmId/features/:key` | `enabled`, and optionally `limit`, `expiresOn`, `reason` | 204 |
 | `DELETE /admin/firms/:firmId/features/:key` | | 204; the plan applies again |
@@ -287,6 +301,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 400 | `INVALID_JSON` | The body is not valid JSON |
 | 400 | `INVALID_OTP` | The code is wrong, expired, used, or tried too often |
 | 400 | `FILE_TYPE_MISMATCH` | The content of the file is not what its name says |
+| 400 | `WRONG_PASSWORD`, `WRONG_FIRM_NAME` | The change must be confirmed with these |
 | 401 | `UNAUTHENTICATED` | No valid session |
 | 401 | `INVALID_CREDENTIALS` | Wrong phone or password |
 | 403 | `FORBIDDEN` | The role does not allow it |
@@ -294,10 +309,13 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | 403 | `ORIGIN_NOT_ALLOWED` | A change was requested from another site |
 | 403 | `FEATURE_LOCKED` | The firm does not have this feature |
 | 403 | `SUBSCRIPTION_EXPIRED` | A change was requested after the grace period |
+| 403 | `EXPORT_PASS_NEEDED` | Give the password again to download |
+| 404 | `EXPORT_PART_NOT_FOUND` | The copy has no such part |
 | 404 | `PLAN_NOT_FOUND` | No such plan |
 | 404 | `ROUTE_NOT_FOUND`, `FIRM_NOT_FOUND`, `MEMBER_NOT_FOUND`, `INVITATION_NOT_FOUND`, `CLIENT_NOT_FOUND`, `CASE_NOT_FOUND`, `HEARING_NOT_FOUND`, `TASK_NOT_FOUND`, `APPOINTMENT_NOT_FOUND`, `DOCUMENT_NOT_FOUND`, `FEE_NOT_FOUND`, `PAYMENT_NOT_FOUND` | Missing, **or belongs to another firm** |
 | 404 | `INVITATION_INVALID` | Expired, cancelled or used |
 | 409 | `ACCOUNT_EXISTS`, `ALREADY_MEMBER`, `CANNOT_CHANGE_SELF` | Conflict with the current state |
+| 409 | `DELETION_PENDING` | The firm already waits to be deleted |
 | 409 | `LIMIT_REACHED` | The team is full; pending invitations count |
 | 409 | `PLAN_NOT_AVAILABLE`, `PLAN_NAME_TAKEN`, `TRIAL_PLAN_REQUIRED` | Conflict in plan settings |
 | 409 | `CLIENT_ARCHIVED`, `CLIENT_HAS_OPEN_CASES` | Restore the client, or close their cases first |
@@ -322,6 +340,7 @@ Every path starts with `/admin` and needs the `lfos_admin` cookie (10 hours), ex
 | Everything, per IP | 5000 a minute. Higher, because mobile networks put many people behind one address |
 | Requesting codes, per IP | 20 an hour |
 | Failed logins | 10 per phone and 50 per IP in 15 minutes |
+| Wrong password when confirming a change, per person | 10 in 15 minutes |
 | Failed sign-up or reset codes, per IP | 30 in 15 minutes |
 | Failed invitation links, per IP | 30 in 15 minutes |
 | Sending invitations, per IP | 30 an hour |

@@ -8,6 +8,7 @@ import type { AuthContext } from '../../utils/request-context.js';
 import type { SignedIn } from '../../utils/session-cookie.js';
 import { sendSms } from '../../utils/sms.js';
 import { recordActivity } from '../activity/activity.service.js';
+import { openFirm } from '../firm/firm.access.js';
 import { loadEntitlements } from '../entitlement/entitlement.service.js';
 import { startTrial } from '../subscription/subscription.service.js';
 import type { LoginInput, ResetPasswordInput, SignupInput, TwoStepInput } from './auth.validation.js';
@@ -72,8 +73,8 @@ const mustUseTwoSteps = (memberships: { role: MemberRole }[]): boolean => member
 /** Where the person can work. Disabled members and suspended firms are left out. */
 const findMemberships = (tx: Tx, userId: string) =>
   tx.firmMember.findMany({
-    where: { userId, status: 'ACTIVE', firm: { status: 'ACTIVE' } },
-    select: { role: true, firm: { select: { id: true, name: true } } },
+    where: { userId, status: 'ACTIVE', firm: openFirm() },
+    select: { role: true, firm: { select: { id: true, name: true, deletionDueAt: true } } },
     orderBy: { createdAt: 'asc' },
   });
 
@@ -124,12 +125,17 @@ export async function login({ phone, password, code }: LoginInput, browser: Brow
   });
 }
 
-/** Turning it on or off needs the password, so a browser left open cannot weaken the account. */
-export async function setTwoStep({ userId }: AuthContext, { enabled, password }: TwoStepInput): Promise<void> {
+/** For a step that a browser left open must not allow by itself. */
+export async function checkPassword(userId: string, password: string): Promise<void> {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } });
   if (!(await verifyPassword(user.passwordHash, password))) {
     throw new AppError(400, 'WRONG_PASSWORD', 'The password is wrong');
   }
+}
+
+/** Turning it on or off needs the password, so a browser left open cannot weaken the account. */
+export async function setTwoStep({ userId }: AuthContext, { enabled, password }: TwoStepInput): Promise<void> {
+  await checkPassword(userId, password);
   if (!enabled && mustUseTwoSteps(await withSystem((tx) => findMemberships(tx, userId)))) {
     throw new AppError(409, 'TWO_STEP_REQUIRED', 'The owner of a firm always needs a code on a new device');
   }
@@ -156,12 +162,13 @@ export function getMe(auth: AuthContext) {
     });
     const memberships = await findMemberships(tx, auth.userId);
     const { status, periodEnd, graceEndsAt, features } = await loadEntitlements(tx, auth.firmId);
-    const firms = memberships.map(({ role, firm }) => ({ ...firm, role }));
+    const firms = memberships.map(({ role, firm: { id, name } }) => ({ id, name, role }));
+    const current = memberships.find(({ firm }) => firm.id === auth.firmId);
     const required = mustUseTwoSteps(memberships);
     return {
       user,
       twoStep: { enabled: twoStep || required, required },
-      firm: firms.find((firm) => firm.id === auth.firmId),
+      firm: current?.firm,
       role: auth.role,
       permissions: permissionsFor(auth.role),
       firms,
@@ -174,7 +181,7 @@ export function getMe(auth: AuthContext) {
 export async function switchFirm(auth: AuthContext, firmId: string): Promise<void> {
   await withSystem(async (tx) => {
     const member = await tx.firmMember.findFirst({
-      where: { firmId, userId: auth.userId, status: 'ACTIVE', firm: { status: 'ACTIVE' } },
+      where: { firmId, userId: auth.userId, status: 'ACTIVE', firm: openFirm() },
       select: { id: true },
     });
     if (!member) throw new AppError(404, 'FIRM_NOT_FOUND', 'Firm not found');

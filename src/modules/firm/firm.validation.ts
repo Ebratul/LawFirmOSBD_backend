@@ -10,5 +10,12 @@ export const firmNameSchema = z
   .max(120)
   .refine((name) => !/\p{Cc}/u.test(name) && !WEB_ADDRESS.test(name), 'Leave out web addresses');
 
+export const requestDeletionBody = z.strictObject({
+  password: z.string().min(1).max(128),
+  /** Typed by hand, so that nobody does this by accident. */
+  firmName: z.string().trim().max(120),
+});
+export type RequestDeletionInput = z.infer<typeof requestDeletionBody>;
+
 export const updateFirmBody = z.strictObject({ name: firmNameSchema });
 export type UpdateFirmInput = z.infer<typeof updateFirmBody>;

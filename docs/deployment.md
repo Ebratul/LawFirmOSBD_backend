@@ -51,7 +51,7 @@ It builds, makes a backup, changes the database and starts the new version. The 
 - One when the server starts, then every 6 hours. At most 6 hours of work can be lost.
 - Encrypted on the server with the public key. The server cannot open its own old backups.
 - `docker compose ps` shows `backup` as `unhealthy` when the last good one is more than 8 hours old. Nobody is told by message yet, so look at it each day.
-- Files in R2 are not in these backups. R2 keeps copies itself, and the app never deletes a finished document.
+- Files in R2 are not in these backups. R2 keeps copies itself, and the app deletes finished documents only together with a whole chamber, 14 days after its owner asked.
 
 ```bash
 docker compose exec backup backup        # make one now
@@ -80,6 +80,15 @@ docker compose exec db psql -U lawfirmos_owner -d postgres \
   -c 'ALTER DATABASE lawfirmos_restored RENAME TO lawfirmos'
 docker compose up -d --wait
 ```
+
+A chamber that was deleted after the backup comes back as "waiting", because its owner asked 14 days before. The API deletes it again by itself when it starts. But if an owner **cancelled** after the backup was made, that is lost too. So before the last command, look who is due and ask them:
+
+```bash
+docker compose exec db psql -U lawfirmos_owner -d lawfirmos \
+  -c "SELECT id, name, deletion_due_at FROM firms WHERE deletion_due_at < now() + interval '1 day'"
+```
+
+To keep one, set its `deletion_due_at` to `NULL`. A backup older than 14 days can also bring back chambers that were deleted; `firm_deletions` on the old server lists them.
 
 On the old server, first run `docker compose stop api backup`. Point the domain to the new address.
 

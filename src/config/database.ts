@@ -20,6 +20,8 @@ export async function lockFirm(tx: Tx, firmId: string): Promise<void> {
 
 interface TxOptions {
   isolationLevel?: Prisma.TransactionIsolationLevel;
+  /** Milliseconds. The default is 5 seconds. */
+  timeout?: number;
 }
 
 function scoped<T>(setting: string, value: string, run: (tx: Tx) => Promise<T>, options?: TxOptions): Promise<T> {
@@ -30,8 +32,8 @@ function scoped<T>(setting: string, value: string, run: (tx: Tx) => Promise<T>, 
 }
 
 /** Runs queries as one firm. Postgres hides every other firm's rows. */
-export const withFirm = <T>(firmId: string, run: (tx: Tx) => Promise<T>): Promise<T> =>
-  scoped('app.firm_id', firmId, run);
+export const withFirm = <T>(firmId: string, run: (tx: Tx) => Promise<T>, options?: TxOptions): Promise<T> =>
+  scoped('app.firm_id', firmId, run, options);
 
 /**
  * Runs queries across firms. Only for steps that happen before the firm is known:

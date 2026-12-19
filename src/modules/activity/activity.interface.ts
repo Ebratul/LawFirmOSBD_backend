@@ -1,6 +1,9 @@
 export type ActivityAction =
   | 'firm.created'
   | 'firm.renamed'
+  | 'firm.exported'
+  | 'firm.deletion_requested'
+  | 'firm.deletion_cancelled'
   | 'member.joined'
   | 'member.role_changed'
   | 'member.disabled'

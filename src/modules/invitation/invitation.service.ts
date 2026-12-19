@@ -6,6 +6,7 @@ import { maskPhone } from '../../utils/phone.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import type { SignedIn } from '../../utils/session-cookie.js';
 import { sendSms } from '../../utils/sms.js';
+import { openFirm } from '../firm/firm.access.js';
 import { recordActivity } from '../activity/activity.service.js';
 import { assertTeamRoom, consumeMonthly } from '../entitlement/entitlement.service.js';
 import { createSession } from '../auth/session.service.js';
@@ -95,7 +96,7 @@ export function revokeInvitation({ firmId, userId }: AuthContext, invitationId: 
 
 async function findPending(tx: Tx, token: string) {
   const invitation = await tx.invitation.findFirst({
-    where: { tokenHash: hashToken(token), ...pending(), firm: { status: 'ACTIVE' } },
+    where: { tokenHash: hashToken(token), ...pending(), firm: openFirm() },
     include: { firm: { select: { name: true } } },
   });
   if (!invitation) throw new AppError(404, 'INVITATION_INVALID', 'This invitation has expired or was cancelled');

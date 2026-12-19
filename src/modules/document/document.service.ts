@@ -17,7 +17,9 @@ import { canPreview, contentTypeOf, matchesType } from './file-type.js';
 /** An upload that is not finished by then has failed. */
 const UPLOAD_HOURS = 1;
 
-const keyOf = (firmId: string, documentId: string) => `firms/${firmId}/${documentId}`;
+/** Everything a firm stores is below one folder, so it can be removed as a whole. */
+export const firmFolder = (firmId: string) => `firms/${firmId}/`;
+export const documentKey = (firmId: string, documentId: string) => `${firmFolder(firmId)}${documentId}`;
 
 const notFound = () => new AppError(404, 'DOCUMENT_NOT_FOUND', 'Document not found');
 
@@ -77,7 +79,7 @@ const log = (tx: Tx, { firmId, userId }: AuthContext, action: ActivityAction, do
 /** A file nobody can reach is not worth failing a request for. */
 async function discard(firmId: string, documentId: string): Promise<void> {
   try {
-    await removeFile(keyOf(firmId, documentId));
+    await removeFile(documentKey(firmId, documentId));
   } catch (error) {
     logger.error({ err: error, documentId }, 'A file could not be removed from the storage');
   }
@@ -115,7 +117,7 @@ export async function startUpload(auth: AuthContext, input: UploadInput): Promis
     return { id, dropped };
   });
   await Promise.all(dropped.map((documentId) => discard(firmId, documentId)));
-  const upload = await uploadLink({ key: keyOf(firmId, id), contentType, fileName: input.fileName, size: input.size });
+  const upload = await uploadLink({ key: documentKey(firmId, id), contentType, fileName: input.fileName, size: input.size });
   return { id, upload };
 }
 
@@ -131,7 +133,7 @@ export async function finishUpload(auth: AuthContext, documentId: string): Promi
   if (!document) throw notFound();
   if (document.status === 'READY') return;
 
-  const key = keyOf(firmId, documentId);
+  const key = documentKey(firmId, documentId);
   const size = await storedSize(key);
   if (size === undefined) throw new AppError(409, 'UPLOAD_MISSING', 'The file has not arrived yet');
   const accepted = size === document.size && (await matchesType(key, document.contentType));
@@ -160,7 +162,7 @@ export async function getFileLink(firmId: string, documentId: string, download: 
     }),
   );
   if (!document) throw notFound();
-  return downloadLink({ key: keyOf(firmId, documentId), ...document }, !download && canPreview(document.contentType));
+  return downloadLink({ key: documentKey(firmId, documentId), ...document }, !download && canPreview(document.contentType));
 }
 
 export function updateDocument(auth: AuthContext, documentId: string, input: DocumentInput): Promise<void> {

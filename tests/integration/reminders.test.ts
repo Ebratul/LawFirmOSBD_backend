@@ -153,6 +153,8 @@ describe('sending reminders', () => {
     const before = await smsUsed(owner);
     sent.mockRejectedValue(new SmsRejected('bad route'));
     await sendReminders(NOON);
+    // The database writes the real time, which is before noon when the tests run in the morning.
+    await ownerDb.$executeRaw`UPDATE sms_messages SET updated_at = ${NOON} WHERE phone = ${phone}`;
     await sendReminders(NOON);
     expect(textsTo(phone)).toHaveLength(1);
     for (const minutes of [11, 22, 33, 44]) {

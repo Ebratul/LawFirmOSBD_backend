@@ -6,6 +6,7 @@ import { addDays, endOfDay } from '../../../utils/dhaka-time.js';
 import { toSkipTake } from '../../../utils/pagination.js';
 import { phoneSearch } from '../../../utils/phone.js';
 import { loadEntitlements, subscriptionStatus, whereStatus } from '../../entitlement/entitlement.service.js';
+import { deletionDue } from '../../firm/firm.access.js';
 import { recordAudit } from '../audit/admin-audit.service.js';
 import type {
   ListFirmsQuery,
@@ -60,7 +61,7 @@ export function listFirms(query: ListFirmsQuery) {
 async function findFirm(tx: Tx, firmId: string) {
   const firm = await tx.firm.findUnique({
     where: { id: firmId },
-    select: { id: true, name: true, status: true, createdAt: true },
+    select: { id: true, name: true, status: true, createdAt: true, deletionDueAt: true },
   });
   if (!firm) throw new AppError(404, 'FIRM_NOT_FOUND', 'Firm not found');
   return firm;
@@ -93,7 +94,9 @@ export function updateFirm(adminId: string, firmId: string, { status, reason }: 
     await lockFirm(tx, firmId);
     const before = await findFirm(tx, firmId);
     if (before.status !== status) {
-      await tx.firm.update({ where: { id: firmId }, data: { status } });
+      // Nobody could cancel a deletion while the firm was suspended, so the waiting time starts again.
+      const restart = status === 'ACTIVE' && before.deletionDueAt !== null;
+      await tx.firm.update({ where: { id: firmId }, data: { status, ...(restart && { deletionDueAt: deletionDue() }) } });
       await recordAudit(tx, {
         adminId,
         firmId,

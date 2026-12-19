@@ -5,6 +5,7 @@ import { AppError } from '../../utils/app-error.js';
 import { addDays, fromDbDate, hourInDhaka, toDbDate, todayInDhaka } from '../../utils/dhaka-time.js';
 import { smsParts } from '../../utils/sms.js';
 import { assertFeature, consumeMonthly, loadEntitlements } from '../entitlement/entitlement.service.js';
+import { openFirm } from '../firm/firm.access.js';
 import { deliver, type Claimed } from '../message/message.delivery.js';
 import { reminderText } from './reminder.text.js';
 
@@ -94,7 +95,7 @@ export async function sendReminders(now = new Date()): Promise<void> {
   const date = toDbDate(tomorrowInDhaka(now));
   const firms = await withSystem((tx) =>
     tx.firm.findMany({
-      where: { status: 'ACTIVE', remindClients: true, hearings: { some: { date, status: 'SCHEDULED' } } },
+      where: { ...openFirm(now), remindClients: true, hearings: { some: { date, status: 'SCHEDULED' } } },
       select: { id: true },
     }),
   );
