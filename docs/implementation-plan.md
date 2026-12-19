@@ -68,6 +68,10 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - The server can make backups but not read them. The owner keeps the key that opens them.
 - A restore always makes a new database and never replaces one.
 - Every push to GitHub builds the whole server and tests a backup and a restore.
+- An owner always needs a code by SMS on a new device. Others choose. It comes by SMS and not from an app, because many lawyers use one simple phone, and a lost app would lock them out.
+- This stops someone who learned the password. It does not stop someone who holds the phone or took over its SIM, because the password can be reset by SMS too. An authenticator app could be added for those who want more.
+- A firm name cannot hold a web address, because it goes into SMS that we send.
+- Codes are removed after a day, and sessions a month after they end.
 - The steps are in `docs/deployment.md`. **Where personal data may be kept should be checked by a lawyer before a server is chosen** (Personal Data Protection Act, 63 of 2026).
 
 ### How a chamber works, as assumed here
@@ -90,7 +94,7 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | Real SMS provider; the API refuses to go live without it | The owner's choice |
 | Renting the server, domain and R2 | The owner's choice |
 | Landing page, privacy policy and terms | Prices and support contact; a lawyer for the texts |
-| Two-factor login, list of active sessions, full security review | Next |
+| An independent security test by somebody else, before many firms use it | The owner's choice |
 | A message when a backup fails; until then `docker compose ps` shows it | An address to send it to |
 
 ## Left for later from Phase 4
@@ -130,6 +134,4 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | Item | Phase |
 |---|---|
 | Real SMS provider; until then codes are printed in the API terminal | 4 |
-| Two-factor login, list of active sessions | 5 |
-| Removing expired codes and sessions on a schedule | 4 |
 | Shared store for rate limits, needed for more than one API instance | 5 |

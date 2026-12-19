@@ -19,7 +19,10 @@ export const signupBody = z.strictObject({
   password: passwordSchema,
 });
 
-export const loginBody = z.strictObject({ phone: phoneSchema, password: z.string().min(1).max(128) });
+const currentPassword = z.string().min(1).max(128);
+export const loginBody = z.strictObject({ phone: phoneSchema, password: currentPassword, code: codeSchema.optional() });
+export const twoStepBody = z.strictObject({ enabled: z.boolean(), password: currentPassword });
+export const sessionParams = z.object({ sessionId: z.uuid() });
 
 export const resetPasswordBody = z.strictObject({
   phone: phoneSchema,
@@ -31,6 +34,8 @@ export const switchFirmBody = z.strictObject({ firmId: z.uuid() });
 
 export type RequestOtpInput = z.infer<typeof requestOtpBody>;
 export type SignupInput = z.infer<typeof signupBody>;
+export type TwoStepInput = z.infer<typeof twoStepBody>;
+export type SessionParams = z.infer<typeof sessionParams>;
 export type LoginInput = z.infer<typeof loginBody>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordBody>;
 export type SwitchFirmInput = z.infer<typeof switchFirmBody>;

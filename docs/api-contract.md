@@ -50,14 +50,20 @@ All are implemented. "Public" needs no session; "Signed in" needs one.
 |---|---|---|---|
 | `POST /auth/signup/otp` | Public | `phone` | 202, same reply whether or not the number has an account |
 | `POST /auth/signup` | Public | `phone`, `code`, `name`, `firmName`, `password` | 201 and a session; creates the firm with this person as owner |
-| `POST /auth/login` | Public | `phone`, `password` | 200 and a session, in the firm used last |
+| `POST /auth/login` | Public | `phone`, `password`, and `code` in the second step | 200 and a session, in the firm used last; or 202 `{ signedIn: false, resendAfterSeconds }` when a code was sent and is needed |
 | `POST /auth/password/otp` | Public | `phone` | 202, same reply for unknown numbers |
-| `POST /auth/password/reset` | Public | `phone`, `code`, `password` | 204; ends every session of this person |
-| `GET /auth/me` | Signed in | | 200 `{ user, firm, role, permissions, firms, subscription, features }`; `features` lists what the firm can use now |
+| `POST /auth/password/reset` | Public | `phone`, `code`, `password` | 204; ends every session of this person, and forgets every known device but this one |
+| `GET /auth/me` | Signed in | | 200 `{ user, twoStep: { enabled, required }, firm, role, permissions, firms, subscription, features }`; `features` lists what the firm can use now |
 | `POST /auth/switch-firm` | Signed in | `firmId` | 204; 404 if not a member |
 | `POST /auth/logout` | Signed in | | 204 |
+| `PUT /auth/two-step` | Signed in | `enabled`, `password` | 204; 400 `WRONG_PASSWORD`, 409 `TWO_STEP_REQUIRED` for an owner who turns it off |
+| `GET /auth/sessions` | Signed in | | 200, where this person is signed in: `{ id, userAgent, createdAt, seenAt, current }` |
+| `DELETE /auth/sessions/:sessionId` | Signed in | | 204; signs that browser out and forgets it. 404 for someone else's |
+| `POST /auth/sessions/end-others` | Signed in | | 204; every browser but this one |
 
-A code has 6 digits, lasts 5 minutes, works once and allows 5 tries. A number can request one code a minute and five an hour. Passwords have 10 to 128 characters.
+A code has 6 digits, lasts 5 minutes, works once and allows 5 tries. A number can request one code a minute and five an hour. Login codes are counted apart from the codes that anyone can request, so a stranger cannot use up the owner's. Passwords have 10 to 128 characters.
+
+**Known devices.** An owner of any firm, and anyone who turned it on, needs a code by SMS to sign in on a new browser. A browser is known for 90 days after its person used a code or a link from an SMS there. It holds one cookie for each person, because people in a chamber share a computer.
 
 ### Users, firm and team
 

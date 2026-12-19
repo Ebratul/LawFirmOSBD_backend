@@ -75,6 +75,13 @@ export function updateMember(
       data: { ...(input.role && { role: input.role }), ...(input.status && { status: input.status }) },
       select: memberSelect,
     });
+    if (before.role === 'OWNER' && (after.role !== 'OWNER' || after.status === 'DISABLED')) {
+      // Otherwise an invitation to a number of their own would let them back in.
+      await tx.invitation.updateMany({
+        where: { firmId, invitedById: after.userId, acceptedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
     const entry = { firmId, actorId: userId, entityType: 'member', entityId: memberId } as const;
     if (before.role !== after.role) {
       await recordActivity(tx, {

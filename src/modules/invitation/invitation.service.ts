@@ -4,6 +4,7 @@ import { AppError } from '../../utils/app-error.js';
 import { hashPassword, hashToken, newToken, verifyPassword } from '../../utils/crypto.js';
 import { maskPhone } from '../../utils/phone.js';
 import type { AuthContext } from '../../utils/request-context.js';
+import type { SignedIn } from '../../utils/session-cookie.js';
 import { sendSms } from '../../utils/sms.js';
 import { recordActivity } from '../activity/activity.service.js';
 import { assertTeamRoom, consumeMonthly } from '../entitlement/entitlement.service.js';
@@ -117,7 +118,7 @@ export function lookupInvitation(token: string) {
 export async function acceptInvitation(
   input: AcceptInvitationInput,
   userAgent: string | undefined,
-): Promise<string> {
+): Promise<SignedIn> {
   // Hashing is slow, so do it before opening the write transaction.
   const { user: existing } = await withSystem((tx) => findPending(tx, input.token));
   let passwordHash: string | undefined;
@@ -165,6 +166,7 @@ export async function acceptInvitation(
       entityId: member.id,
       metadata: { name: user.name, role },
     });
-    return createSession(tx, { userId: user.id, firmId, userAgent });
+    // The link came by SMS, so it proves who owns the phone.
+    return createSession(tx, { userId: user.id, firmId, userAgent, device: 'new' });
   });
 }

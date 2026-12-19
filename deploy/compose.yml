@@ -44,6 +44,8 @@ services:
       args: { API_URL: "http://api:5000" }
     environment:
       APP_URL: https://${DOMAIN:?}
+      # The only other address that pages may send data to.
+      STORAGE_ORIGIN: ${STORAGE_ENDPOINT:?}
     cap_drop: [ALL]
     networks: [front, middle]
     depends_on:

@@ -8,16 +8,24 @@ const RESEND_MS = 60_000;
 const MAX_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
 
+/**
+ * Codes that anyone can request share one limit. The login codes need the password first and have their own,
+ * so a stranger who keeps requesting codes for a number cannot stop its owner from signing in.
+ */
+const PUBLIC: OtpPurpose[] = ['SIGNUP', 'PASSWORD_RESET'];
+
 /** Creates a code. The limits apply whether or not the phone has an account. */
 export async function createOtp(phone: string, purpose: OtpPurpose): Promise<string> {
   const now = Date.now();
   const recent = await db.otpCode.findMany({
-    where: { phone, createdAt: { gt: new Date(now - 60 * 60_000) } },
-    select: { createdAt: true },
+    where: { phone, purpose: { in: PUBLIC.includes(purpose) ? PUBLIC : [purpose] }, createdAt: { gt: new Date(now - 60 * 60_000) } },
+    select: { createdAt: true, consumedAt: true },
     orderBy: { createdAt: 'desc' },
   });
   const last = recent[0];
-  if (recent.length >= MAX_PER_HOUR || (last && now - last.createdAt.getTime() < RESEND_MS)) {
+  // The wait is for a code that may still be on its way. One that was used has arrived.
+  const onItsWay = last && !last.consumedAt && now - last.createdAt.getTime() < RESEND_MS;
+  if (recent.length >= MAX_PER_HOUR || onItsWay) {
     throw new AppError(429, 'OTP_COOLDOWN', 'Please wait before requesting another code');
   }
 
@@ -26,6 +34,12 @@ export async function createOtp(phone: string, purpose: OtpPurpose): Promise<str
     data: { phone, purpose, codeHash: hashOtp(phone, code), expiresAt: new Date(now + EXPIRY_MS) },
   });
   return code;
+}
+
+/** Whether a code that was sent earlier can still be used. */
+export async function hasUsableOtp(phone: string, purpose: OtpPurpose): Promise<boolean> {
+  const otp = await db.otpCode.findFirst({ where: { phone, purpose }, orderBy: { createdAt: 'desc' } });
+  return !!otp && !otp.consumedAt && otp.expiresAt > new Date() && otp.attempts < MAX_ATTEMPTS;
 }
 
 /** Uses up the newest code, or throws. Every try is counted before comparing, so parallel guesses cannot pass the limit. */

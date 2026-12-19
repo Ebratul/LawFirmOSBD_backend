@@ -1,5 +1,45 @@
 # Test report
 
+## 19 December 2026: Phase 5, two-step login and security review
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test`, 8 times in a row | 262 of 262 passed each time, 20 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed 20 protections one at a time, such as the code itself, its limits, whose device it is, and the password for the switch | A test failed each time |
+| Every route closed | All routes in `docs/api-contract.md`, without a login, with made-up cookies, as an owner in the admin area and as an admin in a firm | All 401. A new test, so a new open route fails it |
+| Flow in Chrome | New device, wrong code, known device, signing a device out, a clerk's own choice, English | 21 of 21 checks passed, no server errors |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar, documents, fees, reports, hearing SMS, notes | All passed |
+| Layout | Login code at 320 px; settings at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+### What the review found, all fixed
+
+| Weight | Problem | Fix |
+|---|---|---|
+| High | An owner's password alone opened the whole chamber | A code by SMS on a new device |
+| Medium | A stranger could keep requesting codes for a number, and so keep its owner or the Super Admin from getting a login code | Login codes have their own limit |
+| Medium | An owner who was removed could come back through an invitation sent earlier to another number | Their open invitations are cancelled |
+| Medium | Ten wrong passwords kept the owner out for 15 minutes, again and again | A known device has its own limit |
+| Medium | A web address in the firm name went into SMS to any number, in our name | Refused in the name |
+| Low | If a script ever got into a page, nothing stopped it | The browser runs only our scripts, and pages send data only to us and the file storage |
+| Low | Old codes, with phone numbers, and old sessions were kept for ever | Removed every day |
+
+### Tried without success
+
+Reading or changing another firm's data, another person's device cookie, guessing a code in parallel, using a password code for login, a script in a client's name, a fake `X-Forwarded-For` (on GitHub), and Super Admin reading cases (Row-Level Security and the routes both refuse).
+
+Read in the code only: every SQL query passes its values as parameters. A search of the backend's git history for common key formats found none.
+
+### Still open
+
+- Whoever holds the phone, or takes over its SIM, can reset the password and sign in.
+- A firm on trial can send 30 SMS with its own words to any number. The limit and the phone check at sign-up are the only brakes.
+- Uploaded files are checked for their type, not for viruses.
+- This was a review by the builder. Somebody else should test it before many firms use it.
+
+The tests now use one server for each file. Before, each request opened a port, and many runs in a row could use them all up. The local database also keeps less write-ahead log (`max_wal_size` 96 MB), after it filled the owner's disk.
+
 ## 19 December 2026: Phase 5, server package, backup and restore
 
 | Check | How | Result |

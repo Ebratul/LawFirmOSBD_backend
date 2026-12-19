@@ -54,6 +54,7 @@ visit "$site/api/v1/health" | grep '"status":"ok"' > /dev/null || fail "API thro
 visit "$site/login" | grep 'lang="bn"' > /dev/null || fail "login page"
 visit -D "$work/headers" -o /dev/null "$site/login"
 grep -qi '^strict-transport-security' "$work/headers" || fail "HTTPS only"
+grep -qi "^content-security-policy:.*script-src 'self' 'nonce-.*http://storage:7070" "$work/headers" || fail "script policy"
 [ "$(visit -o /dev/null -w '%{http_code}' http://localhost/login)" = 308 ] || fail "http moves to https"
 ok "website over HTTPS"
 

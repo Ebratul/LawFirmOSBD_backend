@@ -8,7 +8,7 @@ interface LimitOptions {
   windowMinutes: number;
   limit: number;
   /** Defaults to the client IP address. */
-  key?: (req: Request, res: Response) => string;
+  key?: (req: Request, res: Response) => string | Promise<string>;
   onlyFailures?: boolean;
 }
 

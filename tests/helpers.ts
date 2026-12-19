@@ -1,5 +1,8 @@
 import { randomInt } from 'node:crypto';
+import { once } from 'node:events';
+import type { Server } from 'node:http';
 import { PrismaPg } from '@prisma/adapter-pg';
+import type { Express } from 'express';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -8,7 +11,18 @@ import { hashPassword } from '../src/utils/crypto.js';
 import { sms } from '../src/utils/sms.js';
 import { OWNER_URL } from './global-setup.js';
 
-export const app = createApp({ rateLimits: false });
+/**
+ * One server for a whole test file. Without it, supertest opens a port for every request. That uses up the ports
+ * of the computer, and a request can then reach the server of another test file.
+ */
+export async function serve(application: Express): Promise<Server> {
+  const server = application.listen(0);
+  await once(server, 'listening');
+  server.unref();
+  return server;
+}
+
+export const app = await serve(createApp({ rateLimits: false }));
 export const sent = vi.spyOn(sms, 'send').mockResolvedValue();
 
 export const PASSWORD = 'correct horse battery';
@@ -27,13 +41,19 @@ const ORIGIN = 'http://localhost:3000';
 
 export class Browser {
   cookie: string | undefined;
+  /** Makes it a known device. It stays after signing out, as in a real browser. */
+  device: string | undefined;
 
   async send(method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, body?: object) {
     const req = request(app)[method](`/api/v1${path}`).set('Origin', ORIGIN);
-    if (this.cookie) req.set('Cookie', this.cookie);
+    const cookies = [this.cookie, this.device].filter(Boolean).join('; ');
+    if (cookies) req.set('Cookie', cookies);
     const res = await (body ? req.send(body) : req);
-    const set = res.headers['set-cookie']?.[0] as string | undefined;
-    if (set) this.cookie = set.split(';')[0];
+    for (const set of (res.headers['set-cookie'] ?? []) as string[]) {
+      const cookie = set.split(';')[0]!;
+      if (cookie.startsWith('lfos_device_')) this.device = cookie;
+      else this.cookie = cookie;
+    }
     return res;
   }
 }

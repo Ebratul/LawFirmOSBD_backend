@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { db } from '../../src/config/database.js';
-import { app, Browser, lastCode, lastSms, newPhone, PASSWORD, signUp } from '../helpers.js';
+import { app, Browser, lastCode, lastSms, newPhone, PASSWORD, serve, signUp } from '../helpers.js';
 
 const signupBody = (phone: string, code: string) => ({
   phone,
@@ -110,9 +110,9 @@ describe('sign-up', () => {
 
 describe('login and sessions', () => {
   it('accepts the right password, including a number typed in Bangla digits', async () => {
-    const { phone } = await signUp();
+    const { phone, browser } = await signUp();
     const bangla = phone.slice(3).replace(/\d/g, (digit) => String.fromCharCode(0x09e6 + Number(digit)));
-    const res = await new Browser().send('post', '/auth/login', { phone: bangla, password: PASSWORD });
+    const res = await browser.send('post', '/auth/login', { phone: bangla, password: PASSWORD });
     expect(res.status).toBe(200);
   });
 
@@ -144,12 +144,15 @@ describe('login and sessions', () => {
     await passResendWindow(phone);
     await new Browser().send('post', '/auth/password/otp', { phone });
     const password = 'another long password';
-    const reset = await new Browser().send('post', '/auth/password/reset', { phone, code: lastCode(phone), password });
+    const resetter = new Browser();
+    const reset = await resetter.send('post', '/auth/password/reset', { phone, code: lastCode(phone), password });
     expect(reset.status).toBe(204);
     expect((await browser.send('get', '/auth/me')).status).toBe(401);
-    const login = (value: string) => new Browser().send('post', '/auth/login', { phone, password: value });
-    expect((await login(PASSWORD)).status).toBe(401);
-    expect((await login(password)).status).toBe(200);
+    const login = (from: Browser, value: string) => from.send('post', '/auth/login', { phone, password: value });
+    expect((await login(resetter, PASSWORD)).status).toBe(401);
+    // The reset proved who owns the phone, so this browser is known. The old one is not any more.
+    expect((await login(resetter, password)).status).toBe(200);
+    expect((await login(browser, password)).status).toBe(202);
   });
 
   it('sends no SMS when resetting an unknown number, and does not say so', async () => {
@@ -169,7 +172,7 @@ describe('request protection', () => {
   });
 
   it('limits failed logins for one phone number', async () => {
-    const limited = createApp();
+    const limited = await serve(createApp());
     const login = (password: string, phone: string) =>
       request(limited).post('/api/v1/auth/login').send({ phone, password });
     const { phone } = await signUp();

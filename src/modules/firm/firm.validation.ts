@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-export const firmNameSchema = z.string().trim().min(2).max(120);
+/** The name goes into SMS to numbers the firm chooses. A web address there would make us send a stranger's link. */
+const WEB_ADDRESS = /www\.|:\/\/|[\p{L}\d]\.(com|net|org|info|xyz|top|site|online|shop|link|club|live|app|io|co|me|ly|bd|in)(?![\p{L}\d])/iu;
+
+export const firmNameSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(120)
+  .refine((name) => !/\p{Cc}/u.test(name) && !WEB_ADDRESS.test(name), 'Leave out web addresses');
 
 export const updateFirmBody = z.strictObject({ name: firmNameSchema });
 export type UpdateFirmInput = z.infer<typeof updateFirmBody>;

@@ -5,12 +5,13 @@ import { z } from 'zod';
 import { createApp } from '../../src/app.js';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
 import { validateRequest } from '../../src/middlewares/validate-request.js';
+import { serve } from '../helpers.js';
 
 describe('app', () => {
-  const app = createApp();
+  const server = serve(createApp());
 
   it('reports health in the standard envelope', async () => {
-    const res = await request(app).get('/api/v1/health');
+    const res = await request(await server).get('/api/v1/health');
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ success: true, data: { status: 'ok' } });
   });
@@ -27,14 +28,14 @@ describe('app', () => {
   });
 
   it('returns a structured 404 whose request id matches the header', async () => {
-    const res = await request(app).get('/api/v1/nope');
+    const res = await request(await server).get('/api/v1/nope');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('ROUTE_NOT_FOUND');
     expect(res.body.error.requestId).toBe(res.headers['x-request-id']);
   });
 
   it('rejects malformed JSON with 400', async () => {
-    const res = await request(app)
+    const res = await request(await server)
       .post('/api/v1/health')
       .set('Content-Type', 'application/json')
       .send('{bad');
@@ -43,25 +44,25 @@ describe('app', () => {
   });
 
   it('rejects oversized JSON with 413', async () => {
-    const res = await request(app).post('/api/v1/health').send({ text: 'x'.repeat(200_000) });
+    const res = await request(await server).post('/api/v1/health').send({ text: 'x'.repeat(200_000) });
     expect(res.status).toBe(413);
   });
 
   it('allows only configured CORS origins', async () => {
-    const allowed = await request(app).get('/api/v1/health').set('Origin', 'http://localhost:3000');
-    const denied = await request(app).get('/api/v1/health').set('Origin', 'https://evil.test');
+    const allowed = await request(await server).get('/api/v1/health').set('Origin', 'http://localhost:3000');
+    const denied = await request(await server).get('/api/v1/health').set('Origin', 'https://evil.test');
     expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3000');
     expect(denied.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('sets security headers and hides the framework', async () => {
-    const res = await request(app).get('/api/v1/health');
+    const res = await request(await server).get('/api/v1/health');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
   it('limits each signed-in browser on its own, because many people share one address', async () => {
-    const limited = createApp();
+    const limited = await serve(createApp());
     const send = (cookie: string) => request(limited).get('/api/v1/health').set('Cookie', `lfos_session=${cookie}`);
     const codes = await Promise.all(Array.from({ length: 601 }, () => send('first')));
     expect(codes.filter((res) => res.status === 429)).toHaveLength(1);
@@ -69,7 +70,7 @@ describe('app', () => {
   });
 
   it('stops one address that invents a new cookie for every request', async () => {
-    const limited = createApp();
+    const limited = await serve(createApp());
     const send = (i: number) => request(limited).get('/api/v1/health').set('Cookie', `lfos_session=${i}`);
     for (let batch = 0; batch < 50; batch += 1) {
       await Promise.all(Array.from({ length: 100 }, (_, i) => send(batch * 100 + i)));

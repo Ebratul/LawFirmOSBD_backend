@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import { getAuth, getValidated } from '../../utils/request-context.js';
 import { sendResponse } from '../../utils/send-response.js';
-import { setSessionCookie } from '../../utils/session-cookie.js';
+import { setSignedIn } from '../../utils/session-cookie.js';
 import * as invitationService from './invitation.service.js';
 import type {
   AcceptInvitationInput,
@@ -32,6 +32,6 @@ export const lookupInvitation: RequestHandler = async (_req, res) => {
 
 export const acceptInvitation: RequestHandler = async (req, res) => {
   const { body } = getValidated<{ body: AcceptInvitationInput }>(res);
-  setSessionCookie(res, await invitationService.acceptInvitation(body, req.get('user-agent')));
+  setSignedIn(res, await invitationService.acceptInvitation(body, req.get('user-agent')));
   sendResponse(res, 200, { signedIn: true });
 };
