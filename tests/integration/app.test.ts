@@ -1,6 +1,6 @@
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../../src/app.js';
 import { errorHandler } from '../../src/middlewares/error-handler.js';
@@ -13,6 +13,17 @@ describe('app', () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ success: true, data: { status: 'ok' } });
+  });
+
+  it('is not healthy without the database', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://lawfirmos_app:secret@127.0.0.1:1/nothing');
+    vi.resetModules();
+    const { createApp: createBrokenApp } = await import('../../src/app.js');
+    vi.unstubAllEnvs();
+    const res = await request(createBrokenApp()).get('/api/v1/health');
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('DATABASE_UNAVAILABLE');
+    expect(res.text).not.toContain('127.0.0.1');
   });
 
   it('returns a structured 404 whose request id matches the header', async () => {

@@ -1,0 +1,115 @@
+# One server that runs everything. See docs/deployment.md.
+# Expects the frontend repository beside this one: LawFirmOSBD_backend/ and LawFirmOSBD_frontend/.
+name: lawfirmosbd-live
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: { max-size: 20m, max-file: "5" }
+
+x-api-settings: &api-settings
+  NODE_ENV: production
+  PORT: 5000
+  DATABASE_URL: postgresql://lawfirmos_app:${DB_APP_PASSWORD:?}@db:5432/lawfirmos
+  APP_SECRET: ${APP_SECRET:?}
+  APP_URL: https://${DOMAIN:?}
+  CORS_ORIGINS: https://${DOMAIN:?}
+  # Next.js. Caddy writes the visitor's address and Next.js passes it on.
+  TRUST_PROXY: 1
+  STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:?}
+  STORAGE_BUCKET: ${STORAGE_BUCKET:?}
+  STORAGE_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY_ID:?}
+  STORAGE_SECRET_ACCESS_KEY: ${STORAGE_SECRET_ACCESS_KEY:?}
+  SMS_DRIVER: ${SMS_DRIVER:?}
+
+services:
+  # The only service that the internet can reach.
+  caddy:
+    <<: *service
+    image: caddy:2.11-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [front]
+    depends_on: [web]
+
+  web:
+    <<: *service
+    build:
+      context: ../../LawFirmOSBD_frontend
+      args: { API_URL: "http://api:5000" }
+    environment:
+      APP_URL: https://${DOMAIN:?}
+    cap_drop: [ALL]
+    networks: [front, middle]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *service
+    build: { context: .., target: api }
+    environment: *api-settings
+    cap_drop: [ALL]
+    networks: [middle, back]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Started by hand: docker compose run --rm tools npm run ...
+  tools:
+    build: { context: .., target: tools }
+    profiles: [tools]
+    environment:
+      <<: *api-settings
+      DATABASE_OWNER_URL: postgresql://lawfirmos_owner:${DB_OWNER_PASSWORD:?}@db:5432/lawfirmos
+    networks: [middle, back]
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *service
+    image: postgres:17-alpine
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: lawfirmos_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      POSTGRES_DB: lawfirmos
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    networks: [back]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lawfirmos_owner", "-d", "lawfirmos"]
+      interval: 5s
+      retries: 20
+
+  backup:
+    <<: *service
+    build: ./backup
+    environment:
+      PGHOST: db
+      PGUSER: lawfirmos_owner
+      PGPASSWORD: ${DB_OWNER_PASSWORD:?}
+      PGDATABASE: lawfirmos
+      BACKUP_ENDPOINT: ${BACKUP_ENDPOINT:?}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?}
+      BACKUP_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID:?}
+      BACKUP_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY:?}
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:?}
+    networks: [middle, back]
+    depends_on:
+      db: { condition: service_healthy }
+
+networks:
+  front:
+  middle:
+  # The database has no way out to the internet.
+  back: { internal: true }
+
+volumes:
+  db-data:
+  caddy-data:

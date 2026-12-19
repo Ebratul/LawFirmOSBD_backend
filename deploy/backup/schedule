@@ -1,0 +1,8 @@
+#!/bin/sh
+# A backup at the start, then every 6 hours. After a failure it tries again in 10 minutes.
+trap 'exit 0' TERM INT
+while true; do
+  if backup; then pause=21600; else echo "backup FAILED, trying again in 10 minutes" >&2; pause=600; fi
+  sleep "$pause" &
+  wait $!
+done

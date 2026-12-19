@@ -1,0 +1,8 @@
+# Caddy gets and renews the HTTPS certificate by itself.
+{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:3000 {
+		# Never pass on a value that the visitor sent. The login and SMS limits count by this address.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

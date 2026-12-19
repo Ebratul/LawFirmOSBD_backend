@@ -1,0 +1,20 @@
+#!/bin/sh
+# Copies the database, encrypts the copy and stores it outside the server.
+# The server has only the public key, so whoever breaks into it cannot read old backups.
+set -euo pipefail
+. /usr/local/bin/storage.sh
+
+name="lawfirmos-$(date -u +%Y-%m-%dT%H%M%SZ).dump.age"
+file=$(mktemp)
+trap 'rm -f "$file"' EXIT
+
+pg_dump --format=custom | age --encrypt --recipient "$BACKUP_PUBLIC_KEY" > "$file"
+storage "db/$name" --upload-file "$file"
+
+# Believe the storage, not the upload: ask how large the stored file is.
+size=$(stat -c %s "$file")
+stored=$(storage "db/$name" --head | tr -d '\r' | awk 'tolower($1) == "content-length:" { print $2 }')
+[ "$stored" = "$size" ] || { echo "backup FAILED: $name is ${stored:-missing}, not $size bytes" >&2; exit 1; }
+
+touch /tmp/last-backup
+echo "backup ok: $name, $size bytes"

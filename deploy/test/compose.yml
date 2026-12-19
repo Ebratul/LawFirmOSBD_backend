@@ -1,0 +1,17 @@
+# Added to ../compose.yml by stack-test.sh. A local storage server stands in for R2, and SMS text goes to the log.
+x-test-settings: &test-settings
+  NODE_ENV: development
+
+services:
+  api:
+    environment: *test-settings
+  tools:
+    environment: *test-settings
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: ["--region", "auto", "--health", "/health", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: test_key
+      ROOT_SECRET_KEY: test_secret
+    tmpfs: [/data]
+    networks: [middle]

@@ -1,0 +1,27 @@
+#!/bin/sh
+# restore                     lists the backups
+# restore <backup> <database> puts one into a new database. It never touches an existing one.
+# The private key comes through the standard input, so it is never saved on the server.
+set -euo pipefail
+. /usr/local/bin/storage.sh
+
+if [ $# -eq 0 ]; then
+  # The storage lists at most 1000 at a time, about 8 months.
+  storage '?list-type=2&prefix=db%2F' | grep -o '<Key>db/[^<]*' | sed 's|<Key>db/||' | sort
+  exit
+fi
+name=$1
+database=$2
+
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+storage "db/$name" --output "$dir/encrypted"
+age --decrypt --identity - --output "$dir/dump" "$dir/encrypted"
+
+createdb "$database"
+pg_restore --dbname "$database" --exit-on-error --single-transaction "$dir/dump"
+
+echo "restored $name into $database"
+for table in firms users clients cases documents fee_payments; do
+  echo "$table: $(psql -d "$database" -Atc "SELECT count(*) FROM $table")"
+done
