@@ -16,6 +16,7 @@ import { memberRouter } from './member/member.router.js';
 import { messageRouter } from './message/message.router.js';
 import { templateRouter } from './message/template.router.js';
 import { noteRouter } from './note/note.router.js';
+import { planRouter } from './plan/plan.router.js';
 import { reminderRouter } from './reminder/reminder.router.js';
 import { reportRouter } from './report/report.router.js';
 import { subscriptionRouter } from './subscription/subscription.router.js';
@@ -26,6 +27,7 @@ import { userRouter } from './user/user.router.js';
 export function createApiRouter(): Router {
   const router = Router();
   router.use('/health', healthRouter);
+  router.use('/plans', planRouter);
   router.use('/auth', createAuthRouter());
   router.use('/users', userRouter);
   router.use('/firm', firmRouter);

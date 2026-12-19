@@ -44,6 +44,12 @@ All are implemented. "Public" needs no session; "Signed in" needs one.
 |---|---|---|
 | `GET /health` | Public | 200 `{ status, uptimeSeconds }`; 503 `DATABASE_UNAVAILABLE` |
 
+### Prices
+
+| Method and path | Access | Result |
+|---|---|---|
+| `GET /plans` | Public | 200 `{ trial: { days, features }, graceDays, plans[{ name, monthlyPricePoisha, features[{ key, limit }] }] }`. Only active plans with a price. A feature that is off for everyone is left out |
+
 ### Auth
 
 | Method and path | Access | Body | Result |

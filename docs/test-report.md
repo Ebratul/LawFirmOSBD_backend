@@ -1,5 +1,17 @@
 # Test report
 
+## 19 December 2026: Phase 5, landing page, privacy policy and terms
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test` | 265 of 265 passed, 21 files, real PostgreSQL |
+| Flow in Chrome | Landing page in both languages, prices switched on and off, draft and approved texts, sign-up from the page, a signed-in visitor | 24 of 24 checks passed, no server errors |
+| API down | The landing page with an API address that does not answer | Still shown, with the support phone |
+| Layout | Landing page at 1440, 1024, 768, 390 and 320 px; legal texts at 1440 and 320 px | No sideways scrolling |
+
+Not checked: the legal texts by a lawyer, the printed policy, and how search engines show the page.
+
 ## 19 December 2026: Phase 5, two-step login and security review
 
 | Check | How | Result |

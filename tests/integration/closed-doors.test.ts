@@ -4,7 +4,7 @@ import { Browser, signInAdmin, signUp } from '../helpers.js';
 
 /** Whatever is not in this list must need a login. */
 const PUBLIC = [
-  'GET /health', 'POST /auth/signup/otp', 'POST /auth/signup', 'POST /auth/login', 'POST /auth/password/otp',
+  'GET /health', 'GET /plans', 'POST /auth/signup/otp', 'POST /auth/signup', 'POST /auth/login', 'POST /auth/password/otp',
   'POST /auth/password/reset', 'POST /invitations/lookup', 'POST /invitations/accept', 'POST /admin/auth/code', 'POST /admin/auth/login',
 ];
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';

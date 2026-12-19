@@ -46,6 +46,12 @@ services:
       APP_URL: https://${DOMAIN:?}
       # The only other address that pages may send data to.
       STORAGE_ORIGIN: ${STORAGE_ENDPOINT:?}
+      # Shown to visitors, and in the privacy policy and the terms.
+      OPERATOR_NAME: ${OPERATOR_NAME:?}
+      OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:?}
+      SUPPORT_PHONE: ${SUPPORT_PHONE:?}
+      SERVER_COUNTRY: ${SERVER_COUNTRY:?}
+      LEGAL_DATE: ${LEGAL_DATE:?}
     cap_drop: [ALL]
     networks: [front, middle]
     depends_on:

@@ -8,6 +8,11 @@ work=$(mktemp -d)
 docker run --rm alpine:3 sh -c 'apk add -q --no-cache age >&2 && age-keygen 2>/dev/null' > "$work/key"
 cat > "$work/env" <<EOF
 DOMAIN=localhost
+OPERATOR_NAME=Test Operator
+OPERATOR_ADDRESS=1 Test Road, Dhaka
+SUPPORT_PHONE=01712-345678
+SERVER_COUNTRY=SG
+LEGAL_DATE=2027-01-31
 DB_OWNER_PASSWORD=$(openssl rand -hex 32)
 DB_APP_PASSWORD=$(openssl rand -hex 32)
 APP_SECRET=$(openssl rand -hex 32)
@@ -55,6 +60,10 @@ visit "$site/login" | grep 'lang="bn"' > /dev/null || fail "login page"
 visit -D "$work/headers" -o /dev/null "$site/login"
 grep -qi '^strict-transport-security' "$work/headers" || fail "HTTPS only"
 grep -qi "^content-security-policy:.*script-src 'self' 'nonce-.*http://storage:7070" "$work/headers" || fail "script policy"
+visit "$site/" | grep '01712-345678' > /dev/null || fail "landing page with the support phone"
+visit "$site/privacy" > "$work/page"
+grep -q 'Test Operator' "$work/page" || fail "privacy policy names the operator"
+if grep -q 'data-draft' "$work/page"; then fail "an approved policy is shown as a draft"; fi
 [ "$(visit -o /dev/null -w '%{http_code}' http://localhost/login)" = 308 ] || fail "http moves to https"
 ok "website over HTTPS"
 

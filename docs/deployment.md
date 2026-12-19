@@ -11,9 +11,10 @@ Everything runs on one server with Docker: Caddy (HTTPS), the website, the API, 
 | Server (VPS) | 2 vCPU, 4 GB RAM, 50 GB disk or more, Ubuntu 24.04, full root access | The website is built on the server; 4 GB has not been measured there yet |
 | Domain | One name | DNS `A` record to the server. With Cloudflare DNS choose "DNS only", not the orange cloud: otherwise every visitor seems to have Cloudflare's address |
 | Cloudflare R2 | Two private buckets: files and backups | Each needs its own key, limited to that bucket |
+| Approved texts | | The privacy policy and terms must be approved by a lawyer. Then set `LEGAL_DATE` |
 | SMS company | | Must be connected in the code first |
 
-The law on personal data (Act 63 of 2026) has conditions for keeping some data outside Bangladesh, and counts criminal proceedings as sensitive. **Ask a lawyer before choosing a server or storage abroad.** R2 is also abroad.
+The law on personal data (Act 63 of 2026, section 29) allows data abroad with consent or for a contract, only in suitable countries, and asks for a notice to the Authority for large amounts of data on crimes. **Ask a lawyer before choosing a server or storage abroad.** R2 is also abroad.
 
 ## First time
 

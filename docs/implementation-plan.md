@@ -9,7 +9,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
 | 4. Money and messages (**done, except the real SMS provider**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
-| 5. Launch (**server package, backup and restore done; not yet on a server**) | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
+| 5. Launch (**server package, backup, restore, security review and landing page done; not yet on a server**) | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
 AI comes after launch because it depends on real case data, OCR and the limits built in Phase 2.
@@ -72,6 +72,9 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - This stops someone who learned the password. It does not stop someone who holds the phone or took over its SIM, because the password can be reset by SMS too. An authenticator app could be added for those who want more.
 - A firm name cannot hold a web address, because it goes into SMS that we send.
 - Codes are removed after a day, and sessions a month after they end.
+- The landing page takes its prices from the plans. A plan appears there when the Super Admin gives it a price and switches it on.
+- The privacy policy and terms are **drafts**. They say so on the page until `LEGAL_DATE` is set, and the server does not start without it.
+- Whoever opens an account is told that they accept both texts. No separate record is kept; the date of the account shows it.
 - The steps are in `docs/deployment.md`. **Where personal data may be kept should be checked by a lawyer before a server is chosen** (Personal Data Protection Act, 63 of 2026).
 
 ### How a chamber works, as assumed here
@@ -93,9 +96,30 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 |---|---|
 | Real SMS provider; the API refuses to go live without it | The owner's choice |
 | Renting the server, domain and R2 | The owner's choice |
-| Landing page, privacy policy and terms | Prices and support contact; a lawyer for the texts |
+| Prices, support phone, name and address of the operator | The owner |
+| Approval of the privacy policy and terms | A lawyer; the questions are below |
+| A tool that gives a chamber a copy of its data, and one that deletes a chamber. The texts promise both within 30 days; until then it is work by hand in the database and the file storage | Approval |
 | An independent security test by somebody else, before many firms use it | The owner's choice |
 | A message when a backup fails; until then `docker compose ps` shows it | An address to send it to |
+
+### Questions for the lawyer
+
+Read in the [official text of the Personal Data Protection Act, 63 of 2026](https://bdlaws.minlaw.gov.bd/act-print-1692.html) on 19 December 2026, by the developer and not by a lawyer:
+
+| Section | What it seems to say | Question |
+|---|---|---|
+| 2(21) | Criminal proceedings and accusations, health and religion are sensitive | |
+| 5, 7 | Consent, or a contract, or a need in legal proceedings. Section 7 is narrower for sensitive data | On what basis may a chamber keep facts about the **other side** of a case? |
+| 8 | The chamber answers for what we do on its behalf | Is a separate agreement on data needed beside the terms? |
+| 11 to 13 | Rights to see, copy, correct, withdraw and delete | May a client have papers deleted while a case or appeal is open? |
+| 15(2) | What people must be told | Does the policy cover every point? |
+| 19 | Records of processing for at least 5 years | Which records, and by whom? |
+| 20 | The Authority must be told of a serious leak | Is there a time limit in the regulations yet? |
+| 29(3), 29(4) | Data may go abroad with consent or for a contract, and only to suitable countries | Does the chamber's contract with us cover **its clients'** data? Are Singapore and Cloudflare R2 allowed? |
+| 29(6) | The Authority must be told when much data on crimes is sent abroad | How much is much? |
+| 1(3) | Sections 23 and 31 to 35 (complaints, fines) start later, by a notice in the Gazette | Has it been published? |
+
+Terms that were chosen without advice: no money back for a month that has started, liability up to the last 3 months' payments, the courts of Dhaka, 15 and 30 days' notice.
 
 ## Left for later from Phase 4
 
