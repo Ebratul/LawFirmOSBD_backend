@@ -1,5 +1,20 @@
 # Test report
 
+## 19 December 2026: Phase 5, server package, backup and restore
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test`, here and on GitHub | 239 of 239 passed, 18 files, real PostgreSQL |
+| Dependency audit | On GitHub, in both projects | Passed, no high or critical issue |
+| The whole server | `deploy/test/stack-test.sh` on GitHub: builds every image and starts them together | Passed: HTTPS, only Caddy reachable, sign-up and 3 clients |
+| Faked address | Health check with a made-up `X-Forwarded-For` | Counted by the real address |
+| Backup and restore | A test database with 10 firms here, and a new one on GitHub; both databases dumped and compared | Same tables, rules and rows, apart from login sessions, which GitHub does not compare |
+| Backup protection | Another key, an existing database name, a wrong storage password, a wrong database password | All refused, with an error |
+| Going live too early | Production settings without an SMS company | The API refuses to start |
+
+Not tested: a real server, Cloudflare R2 with its lock rules, a real certificate, and `deploy/deploy.sh` as a whole. The earlier flows in Chrome were not repeated, because no page changed.
+
 ## 19 December 2026: Phase 4, notes, SMS templates and sending by hand
 
 | Check | How | Result |
