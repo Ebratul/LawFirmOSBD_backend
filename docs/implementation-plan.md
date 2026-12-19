@@ -8,7 +8,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
-| 4. Money and messages (**fees, receipts, hearing SMS and reports done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
+| 4. Money and messages (**done, except the real SMS provider**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
@@ -51,6 +51,9 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - Lawyers, juniors and clerks can take money and give a receipt in their own name, because clients hand cash to whoever is at court. They see what is due on that case and their own receipts. The person who took the cash cannot cancel it.
 - A fee can be lowered, for a discount, but not below what was received.
 - The receipt is a page that prints on A5 or A4, or is saved as PDF by the browser. It has no place for a revenue stamp, VAT or tax. **An accountant should check what a receipt must show.**
+- A note of a call or meeting belongs to its writer: only they change it, and the head of chamber can remove it. Juniors and clerks write them too, because they take most calls.
+- Lawyers decide the words of SMS templates; everyone at court can send one. The sender sees the finished SMS first.
+- A client who refuses SMS gets none at all, not only no reminders.
 - Hearing SMS is off until the head of chamber turns it on: it goes out in the chamber's name. A client can refuse it.
 - It is sent the day before, from 10:00 to 21:00. Chambers sit in the evening and write the diary then, so a date entered at 8 pm still goes out.
 - It names the chamber, the date, the case number and the court. It never names the other side or the subject, because others may see the phone.
@@ -76,7 +79,6 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | Item | Phase |
 |---|---|
 | Real SMS provider. It must throw `SmsRejected` only when the message was certainly not delivered | 4, when the owner chooses a company |
-| Call and meeting notes, message templates | 4, next |
 | Reports over a longer time, for one person, or as an Excel file | When lawyers ask for it |
 | Handing over cash that a clerk or junior received, and how much each still holds | When lawyers ask for it |
 | SMS to the client about dues or a receipt | 4, with the SMS provider |

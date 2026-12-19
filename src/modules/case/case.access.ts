@@ -34,6 +34,15 @@ export async function assertCase(tx: Tx, firmId: string, caseId: string): Promis
   if ((await tx.legalCase.count({ where: { id: caseId, firmId } })) === 0) throw caseNotFound();
 }
 
+/** For a record of a client that may link to a case. The client comes from the case, so the two always match. */
+export async function findClientOf(tx: Tx, firmId: string, { caseId, clientId }: { caseId: string | null; clientId: string | null }) {
+  const id = caseId ? (await tx.legalCase.findFirst({ where: { id: caseId, firmId }, select: { clientId: true } }))?.clientId : clientId;
+  if (!id && caseId) throw caseNotFound();
+  const client = id && (await tx.client.findFirst({ where: { id, firmId }, select: { id: true, phone: true, smsAllowed: true } }));
+  if (!client) throw new AppError(404, 'CLIENT_NOT_FOUND', 'Client not found');
+  return client;
+}
+
 export async function getCaseClientName(tx: Tx, firmId: string, caseId: string): Promise<string> {
   const found = await tx.legalCase.findFirst({ where: { id: caseId, firmId }, select: { client: { select: { name: true } } } });
   if (!found) throw caseNotFound();

@@ -3,8 +3,9 @@ import { logger } from '../../config/logger.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import { addDays, fromDbDate, hourInDhaka, toDbDate, todayInDhaka } from '../../utils/dhaka-time.js';
-import { sms, smsParts, SmsRejected } from '../../utils/sms.js';
+import { smsParts } from '../../utils/sms.js';
 import { assertFeature, consumeMonthly, loadEntitlements } from '../entitlement/entitlement.service.js';
+import { deliver, type Claimed } from '../message/message.delivery.js';
 import { reminderText } from './reminder.text.js';
 
 /**
@@ -15,7 +16,7 @@ const FROM_HOUR = 10;
 const TO_HOUR = 21;
 const MAX_ATTEMPTS = 3;
 const MINUTE = 60_000;
-/** Between two tries, and how long a message may stay SENDING before its result counts as unknown. */
+/** Between two tries. */
 const WAIT_MS = 10 * MINUTE;
 
 export const isTooLate = (now = new Date()): boolean => hourInDhaka(now) >= TO_HOUR;
@@ -31,12 +32,6 @@ const needsReminder = (firmId: string, date: Date) =>
     case: { status: 'OPEN', client: { phone: { not: null }, smsAllowed: true } },
   }) satisfies Prisma.HearingWhereInput;
 
-interface Claimed {
-  id: string;
-  phone: string;
-  text: string;
-}
-
 /**
  * Takes one reminder, so that no other run sends it, and counts it against the monthly limit.
  * The hearing row is locked: if it was moved or cancelled a moment ago, nothing is sent.
@@ -48,7 +43,7 @@ function claim(firmId: string, hearingId: string, date: Date, now: Date): Promis
       where: { id: hearingId, ...needsReminder(firmId, date) },
       select: {
         case: {
-          select: { number: true, year: true, courtLevel: true, courtName: true, client: { select: { phone: true } } },
+          select: { id: true, clientId: true, number: true, year: true, courtLevel: true, courtName: true, client: { select: { phone: true } } },
         },
         firm: { select: { name: true, remindClients: true } },
       },
@@ -62,7 +57,7 @@ function claim(firmId: string, hearingId: string, date: Date, now: Date): Promis
       const text = reminderText({ ...hearing.case, firmName: hearing.firm.name, date: fromDbDate(date) });
       const parts = smsParts(text);
       await consumeMonthly(tx, firmId, 'SMS', parts);
-      const { id } = await tx.smsMessage.create({ data: { ...key, phone, text, parts }, select: { id: true } });
+      const { id } = await tx.smsMessage.create({ data: { ...key, clientId: hearing.case.clientId, caseId: hearing.case.id, phone, text, parts }, select: { id: true } });
       return { id, phone, text };
     }
     const retry =
@@ -76,26 +71,10 @@ function claim(firmId: string, hearingId: string, date: Date, now: Date): Promis
   });
 }
 
-async function deliver(firmId: string, { id, phone, text }: Claimed): Promise<void> {
-  let status: 'SENT' | 'FAILED' | 'UNKNOWN' = 'SENT';
-  try {
-    await sms.send(phone, text);
-  } catch (error) {
-    status = error instanceof SmsRejected ? 'FAILED' : 'UNKNOWN';
-    logger.error({ err: error, smsId: id }, 'Reminder SMS failed');
-  }
-  await withFirm(firmId, (tx) => tx.smsMessage.updateMany({ where: { id, firmId }, data: { status } }));
-}
-
 async function remindFirm(firmId: string, date: Date, now: Date): Promise<void> {
   const hearings = await withFirm(firmId, async (tx) => {
     const entitlements = await loadEntitlements(tx, firmId);
     for (const key of ['COMMUNICATION', 'HEARINGS', 'SMS'] as const) assertFeature(entitlements, key, true);
-    // Left behind by a server that stopped halfway.
-    await tx.smsMessage.updateMany({
-      where: { firmId, status: 'SENDING', updatedAt: { lt: new Date(now.getTime() - WAIT_MS) } },
-      data: { status: 'UNKNOWN' },
-    });
     const done = { hearingDate: date, OR: [{ status: { not: 'FAILED' } }, { attempts: { gte: MAX_ATTEMPTS } }] } satisfies Prisma.SmsMessageWhereInput;
     return tx.hearing.findMany({
       where: { ...needsReminder(firmId, date), smsMessages: { none: done } },

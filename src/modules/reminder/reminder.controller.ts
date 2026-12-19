@@ -19,9 +19,3 @@ export const listTomorrow: RequestHandler = async (_req, res) => {
   const { items, total } = await reminderService.listTomorrow(getAuth(res).firmId, query);
   sendResponse(res, 200, items, { ...query, total });
 };
-
-export const listMessages: RequestHandler = async (_req, res) => {
-  const { query } = getValidated<{ query: ListQuery }>(res);
-  const { items, total } = await reminderService.listMessages(getAuth(res).firmId, query);
-  sendResponse(res, 200, items, { ...query, total });
-};

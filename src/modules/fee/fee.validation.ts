@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { PaymentMethod } from '../../generated/prisma/client.js';
 import { courtDateSchema, todayInDhaka } from '../../utils/dhaka-time.js';
 import { pageQuerySchema } from '../../utils/pagination.js';
-import { optionalId, optionalText, searchSchema, textSchema } from '../../utils/text.js';
+import { oneLink, optionalId, optionalText, searchSchema, textSchema } from '../../utils/text.js';
 
 /** One crore taka. It catches typing mistakes and fits the database column. */
 const MAX_POISHA = 1_00_00_000 * 100;
@@ -12,19 +12,14 @@ const amountPoisha = z.number().int().min(1).max(MAX_POISHA);
 /** Money belongs to a case, or to a client when there is no case. */
 const account = { caseId: optionalId, clientId: optionalId };
 
-const oneAccount = {
-  check: ({ caseId, clientId }: { caseId: string | null; clientId: string | null }) => !caseId !== !clientId,
-  error: { path: ['caseId'], message: 'Give a case or a client, not both' },
-};
-
 const feeDetails = { title: textSchema(150, 2), amountPoisha, agreedOn: courtDateSchema };
 
 export const feeParams = z.object({ feeId: z.uuid() });
-export const newFeeBody = z.strictObject({ ...account, ...feeDetails }).refine(oneAccount.check, oneAccount.error);
+export const newFeeBody = z.strictObject({ ...account, ...feeDetails }).refine(oneLink.check, oneLink.error);
 export const feeBody = z.strictObject(feeDetails);
 
 export const accountQuery = z.object({ caseId: z.uuid().optional(), clientId: z.uuid().optional() });
-export const oneAccountQuery = z.object(account).refine(oneAccount.check, oneAccount.error);
+export const oneAccountQuery = z.object(account).refine(oneLink.check, oneLink.error);
 export const listFeesQuery = pageQuerySchema.extend(accountQuery.shape);
 export const listDuesQuery = listFeesQuery.extend({ search: searchSchema });
 
@@ -42,7 +37,7 @@ export const paymentBody = z
     /** The client, when left out. */
     payerName: optionalText(150),
   })
-  .refine(oneAccount.check, oneAccount.error);
+  .refine(oneLink.check, oneLink.error);
 
 export const cancelPaymentBody = z.strictObject({ reason: textSchema(300, 3) });
 

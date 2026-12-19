@@ -22,7 +22,7 @@ const listSelect = { ...caseSummarySelect, hearings: nextHearing } satisfies Pri
 
 const detailSelect = {
   ...listSelect,
-  client: { select: { id: true, name: true, phone: true, contactName: true } },
+  client: { select: { id: true, name: true, phone: true, contactName: true, smsAllowed: true } },
   lawSections: true,
   filedOn: true,
   note: true,

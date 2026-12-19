@@ -135,6 +135,12 @@ enum SmsStatus {
   UNKNOWN
 }
 
+enum NoteKind {
+  CALL
+  MEETING
+  OTHER
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -165,6 +171,8 @@ model Firm {
   fees         Fee[]
   feePayments  FeePayment[]
   smsMessages  SmsMessage[]
+  smsTemplates SmsTemplate[]
+  contactNotes ContactNote[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -208,6 +216,8 @@ model FirmMember {
   appointments Appointment[]
   documents    Document[]
   feePayments  FeePayment[]
+  smsMessages  SmsMessage[]
+  contactNotes ContactNote[]
 
   @@unique([firmId, userId])
   @@index([userId])
@@ -308,6 +318,8 @@ model Client {
   documents    Document[]
   fees         Fee[]
   feePayments  FeePayment[]
+  smsMessages  SmsMessage[]
+  contactNotes ContactNote[]
 
   @@unique([firmId, id])
   @@index([firmId, name])
@@ -352,6 +364,8 @@ model LegalCase {
   documents    Document[]
   fees         Fee[]
   feePayments  FeePayment[]
+  smsMessages  SmsMessage[]
+  contactNotes ContactNote[]
 
   @@unique([firmId, id])
   @@index([firmId, status, createdAt])
@@ -535,15 +549,23 @@ model FeePayment {
   @@map("fee_payments")
 }
 
-/// Delivery log of reminders to clients. Login codes and invitations are not here: they hold secrets.
-/// One row for each hearing and date, so a reminder cannot arrive twice, and a moved hearing gets a new one.
+/// Every SMS to a client. Login codes and invitations are not here: they hold secrets.
+/// A reminder has a hearing and its date, once each, so it cannot arrive twice, and a moved hearing gets a new one.
+/// A message sent by a person has a sender and a request id instead. The database checks that it is one or the other.
 model SmsMessage {
   id          String    @id @default(uuid(7)) @db.Uuid
   firmId      String    @map("firm_id") @db.Uuid
-  hearingId   String    @map("hearing_id") @db.Uuid
-  hearingDate DateTime  @map("hearing_date") @db.Date
+  /// Who it went to, also when the case gets another client later.
+  clientId    String    @map("client_id") @db.Uuid
+  caseId      String?   @map("case_id") @db.Uuid
+  hearingId   String?   @map("hearing_id") @db.Uuid
+  hearingDate DateTime? @map("hearing_date") @db.Date
+  sentById    String?   @map("sent_by_id") @db.Uuid
+  /// Chosen by the browser, so a message sent twice goes out once.
+  requestId   String?   @map("request_id") @db.Uuid
   phone       String    @db.VarChar(16)
-  text        String    @db.VarChar(600)
+  /// With the name of the chamber at the end.
+  text        String    @db.VarChar(650)
   /// What the provider charges for. Counted against the monthly limit.
   parts       Int       @db.SmallInt
   status      SmsStatus @default(SENDING)
@@ -551,12 +573,59 @@ model SmsMessage {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  firm    Firm    @relation(fields: [firmId], references: [id])
-  hearing Hearing @relation(fields: [firmId, hearingId], references: [firmId, id], onDelete: Restrict)
+  firm    Firm        @relation(fields: [firmId], references: [id])
+  client  Client      @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+  case    LegalCase?  @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  hearing Hearing?    @relation(fields: [firmId, hearingId], references: [firmId, id], onDelete: Restrict)
+  sentBy  FirmMember? @relation(fields: [firmId, sentById], references: [firmId, userId], onDelete: Restrict)
 
   @@unique([firmId, hearingId, hearingDate])
+  @@unique([firmId, requestId])
+  @@index([firmId, clientId])
+  @@index([firmId, caseId])
   @@index([firmId, createdAt])
   @@map("sms_messages")
+}
+
+/// Ready text for an SMS. It can hold {name}, {case} and {date}, which the sender's form fills in.
+model SmsTemplate {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  firmId    String    @map("firm_id") @db.Uuid
+  title     String    @db.VarChar(80)
+  text      String    @db.VarChar(500)
+  removedAt DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm Firm @relation(fields: [firmId], references: [id])
+
+  @@index([firmId])
+  @@map("sms_templates")
+}
+
+/// What was said on the phone or in a meeting with a client.
+model ContactNote {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  firmId     String    @map("firm_id") @db.Uuid
+  clientId   String    @map("client_id") @db.Uuid
+  caseId     String?   @map("case_id") @db.Uuid
+  kind       NoteKind
+  happenedOn DateTime  @map("happened_on") @db.Date
+  text       String    @db.VarChar(5000)
+  authorId   String    @map("author_id") @db.Uuid
+  removedAt  DateTime? @map("removed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm   Firm       @relation(fields: [firmId], references: [id])
+  client Client     @relation(fields: [firmId, clientId], references: [firmId, id], onDelete: Restrict)
+  case   LegalCase? @relation(fields: [firmId, caseId], references: [firmId, id], onDelete: Restrict)
+  author FirmMember @relation(fields: [firmId, authorId], references: [firmId, userId], onDelete: Restrict)
+
+  @@index([firmId, happenedOn])
+  @@index([firmId, clientId])
+  @@index([firmId, caseId])
+  @@map("contact_notes")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

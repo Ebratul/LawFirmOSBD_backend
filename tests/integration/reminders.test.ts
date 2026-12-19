@@ -57,9 +57,9 @@ describe('sending reminders', () => {
     expect(textsTo(phone)).toEqual([`আগামীকাল ${bangla} আপনার মামলার তারিখ। মামলা ৪৫/২০২৬, জজ আদালত। - রহমান চেম্বার`]);
     expect([...textsTo(later.phone), ...textsTo(todays.phone)]).toEqual([]);
 
-    const log = (await owner.send('get', '/reminders/messages')).body;
+    const log = (await owner.send('get', '/messages')).body;
     expect(log.meta.total).toBe(1);
-    expect(log.data[0]).toMatchObject({ phone, status: 'SENT', hearingDate: TOMORROW, text: textsTo(phone)[0], case: { id: caseId } });
+    expect(log.data[0]).toMatchObject({ phone, status: 'SENT', hearingDate: TOMORROW, text: textsTo(phone)[0], case: { id: caseId }, client: { name: 'Rahim' }, sentBy: null });
     expect(await stateOf(owner)).toEqual(['SENT']);
   });
 
@@ -166,13 +166,14 @@ describe('sending reminders', () => {
 
   it('does not repeat a message whose server stopped halfway', async () => {
     const owner = await chamber();
-    const { phone, hearingId } = await addHearing(owner);
+    const { phone, hearingId, clientId, caseId } = await addHearing(owner);
     const firmId = await firmIdOf(owner);
-    await ownerDb.smsMessage.create({
-      data: { firmId, hearingId, hearingDate: toDbDate(TOMORROW), phone, text: 'x', parts: 1, updatedAt: at('10:00') },
+    const { id } = await ownerDb.smsMessage.create({
+      data: { firmId, hearingId, clientId, caseId, hearingDate: toDbDate(TOMORROW), phone, text: 'x', parts: 1 },
     });
-    await sendReminders(at('10:05'));
+    await sendReminders(NOON);
     expect(await stateOf(owner)).toEqual(['SENDING']);
+    await ownerDb.smsMessage.update({ where: { id }, data: { updatedAt: new Date(Date.now() - 11 * 60_000) } });
     await sendReminders(NOON);
     expect(textsTo(phone)).toEqual([]);
     expect(await stateOf(owner)).toEqual(['UNKNOWN']);
@@ -227,9 +228,9 @@ describe('who can use it', () => {
     expect((await set(owner, true)).status).toBe(204);
     expect((await set(owner, true)).status).toBe(204);
     expect((await clerk.send('get', '/reminders/settings')).body.data.enabled).toBe(true);
-    for (const path of ['settings', 'tomorrow', 'messages']) {
-      expect((await accountant.send('get', `/reminders/${path}`)).status, path).toBe(403);
-      expect((await new Browser().send('get', `/reminders/${path}`)).status, path).toBe(401);
+    for (const path of ['/reminders/settings', '/reminders/tomorrow', '/messages']) {
+      expect((await accountant.send('get', path)).status, path).toBe(403);
+      expect((await new Browser().send('get', path)).status, path).toBe(401);
     }
     const log = (await owner.send('get', '/activity')).body.data.map((item: { action: string }) => item.action);
     expect(log.filter((action: string) => action === 'reminders.on')).toHaveLength(1);
@@ -242,8 +243,8 @@ describe('who can use it', () => {
     const other = await chamber();
     const firmId = await firmIdOf(owner);
     const otherId = await firmIdOf(other);
-    for (const path of ['tomorrow', 'messages']) {
-      expect((await other.send('get', `/reminders/${path}`)).body, path).toMatchObject({ data: [], meta: { total: 0 } });
+    for (const path of ['/reminders/tomorrow', '/messages']) {
+      expect((await other.send('get', path)).body, path).toMatchObject({ data: [], meta: { total: 0 } });
     }
     const find = { where: { firmId } };
     expect(await withFirm(otherId, (tx) => tx.smsMessage.findMany(find))).toEqual([]);

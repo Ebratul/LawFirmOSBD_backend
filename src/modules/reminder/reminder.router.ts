@@ -16,4 +16,3 @@ reminderRouter.use(authenticate);
 reminderRouter.get('/settings', read, reminderController.getSettings);
 reminderRouter.put('/settings', manage, validateRequest({ body: settingsBody }), reminderController.updateSettings);
 reminderRouter.get('/tomorrow', read, validateRequest({ query: listQuery }), reminderController.listTomorrow);
-reminderRouter.get('/messages', read, validateRequest({ query: listQuery }), reminderController.listMessages);

@@ -198,11 +198,33 @@ An SMS to the client the day before a hearing. Needs the feature `COMMUNICATION`
 | `GET /reminders/settings` | | 200 `{ enabled, sms: { enabled, used, limit }, sample, sampleParts }` |
 | `PUT /reminders/settings` | `enabled` | 204 |
 | `GET /reminders/tomorrow` | `page`, `limit` | 200, tomorrow's hearings, each with its case, the client's phone and a `state` |
-| `GET /reminders/messages` | `page`, `limit` | 200, every message, newest first |
 
 - `state` is the result of the message (`SENDING`, `SENT`, `FAILED`, `UNKNOWN`), or why there is none: `WAITING`, `OFF`, `NO_PHONE`, `NOT_ALLOWED`, `TOO_LATE`.
 - The API process looks every minute and sends between 10:00 and 21:00 in Dhaka. A hearing gets one message for each date. A refused message is tried 3 times, 10 minutes apart. One with an unknown result is never sent again.
 - A long text counts as several SMS against the monthly limit, as the provider charges it. Nothing is sent when the limit is used up, the feature is locked, or the subscription has ended.
+
+### SMS and notes of talks
+
+Needs the feature `COMMUNICATION`. Everyone but the accountant can read and write; only the owner and lawyers can change templates (`template:write`).
+
+| Method and path | Body or query | Result |
+|---|---|---|
+| `GET /messages` | `clientId`, `caseId`, `page`, `limit` | 200, every SMS to clients, newest first, with `status`. `sentBy` is `null` for a hearing reminder, `hearingDate` is `null` for the others |
+| `POST /messages` | `caseId` or `clientId`, `requestId` (a UUID), `text` (2 to 500) | 201 `{ id, status }` |
+| `GET /sms-templates` | | 200, by title |
+| `POST /sms-templates` | `title`, `text` | 201 `{ id }`; `TOO_MANY_TEMPLATES` after 50 |
+| `PUT /sms-templates/:templateId` | Same as `POST` | 204 |
+| `POST /sms-templates/:templateId/remove` | | 204 |
+| `GET /notes` | `search` (text, client, phone), `clientId`, `caseId`, `page`, `limit` | 200, latest day first |
+| `POST /notes` | `caseId` or `clientId`, `kind` (`CALL`, `MEETING`, `OTHER`), `happenedOn` (not in the future), `text` (2 to 5000) | 201 `{ id }` |
+| `PUT /notes/:noteId` | `kind`, `happenedOn`, `text` | 204; only the writer, otherwise `NOT_YOUR_NOTE` |
+| `POST /notes/:noteId/remove` | | 204; the writer or the owner |
+
+- The API adds the name of the chamber to the end of every SMS.
+- **Check `status` after a 201.** `SENT`: the provider took it. `FAILED`: it was refused. `UNKNOWN`: it may have arrived, so sending again can deliver it twice. All three count against the monthly limit.
+- Send the same `requestId` again after a lost connection: the first result comes back and nothing is sent twice. The same id with another text or client gives `MESSAGE_ALREADY_SENT`.
+- Refused before sending: `CLIENT_HAS_NO_PHONE`, `SMS_NOT_ALLOWED` (the client said no), `QUOTA_REACHED`.
+- A template can hold `{নাম}`, `{মামলা}`, `{তারিখ}`, `{name}`, `{case}` and `{date}`. The form fills them in; `POST /messages` refuses any text that still has one.
 
 ### Reports
 

@@ -6,8 +6,15 @@ import { logger } from '../config/logger.js';
  */
 export class SmsRejected extends Error {}
 
-/** What a provider charges for. One Bangla letter turns the whole text to Unicode: 70 letters, or 67 each in a longer one. */
-export const smsParts = (text: string): number => (text.length <= 70 ? 1 : Math.ceil(text.length / 67));
+/**
+ * What a provider charges for. Plain English holds 160 letters, or 153 each in a longer text. One Bangla letter
+ * turns the whole text to Unicode: 70, or 67 each. The signs left out of the pattern count double, so they go to Unicode here.
+ * The frontend shows the same number in `src/lib/sms.ts`.
+ */
+export function smsParts(text: string): number {
+  const [single, each] = /^[\n !-Z_a-z]*$/.test(text) ? [160, 153] : [70, 67];
+  return text.length <= single ? 1 : Math.ceil(text.length / each);
+}
 
 /** Replace `send` with a real provider before production. */
 export const sms = {

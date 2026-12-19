@@ -22,4 +22,10 @@ export const optionalId = z
   .nullish()
   .transform((value) => value ?? null);
 
+/** For a record of one case, or of one client when there is no case. */
+export const oneLink = {
+  check: ({ caseId, clientId }: { caseId: string | null; clientId: string | null }) => !caseId !== !clientId,
+  error: { path: ['caseId'], message: 'Give a case or a client, not both' },
+};
+
 export const searchSchema = textSchema(100, 0).optional();

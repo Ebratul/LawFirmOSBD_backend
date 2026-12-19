@@ -1,5 +1,24 @@
 # Test report
 
+## 19 December 2026: Phase 4, notes, SMS templates and sending by hand
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test` | 238 of 238 passed, 18 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed 21 protections one at a time, such as each permission, the feature lock, the client's refusal, the repeat check and "own notes only" | A test failed for 20. Nothing noticed a repeated request for another client; that test was added and now fails too |
+| Old messages | The migration on a database that already had a hearing SMS | The message kept its case and got its client |
+| Flow in Chrome | Templates, filled-in SMS, a refused SMS, a lost connection, notes, search, clerk, accountant, English | 28 of 28 checks passed, sent once |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar, documents, fees, reports, hearing SMS | All passed |
+| Layout | 6 pages at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+Not tested: a real SMS. No provider is connected, so messages are printed in the API's terminal.
+
+Found and fixed: a hearing date that had passed without a result would have been filled in as the "next date".
+
+The case page now makes about 13 requests to the API. The limit of 600 a minute, counted for each signed-in browser, leaves room for about 45 such pages. The script for clients and cases reached it by opening 50 pages within seconds, so it now pauses first.
+
 ## 19 December 2026: Phase 4, reports
 
 | Check | How | Result |

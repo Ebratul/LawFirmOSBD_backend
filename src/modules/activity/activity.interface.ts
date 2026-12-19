@@ -37,13 +37,19 @@ export type ActivityAction =
   | 'payment.received'
   | 'payment.cancelled'
   | 'reminders.on'
-  | 'reminders.off';
+  | 'reminders.off'
+  | 'sms.sent'
+  | 'template.saved'
+  | 'template.removed'
+  | 'note.added'
+  | 'note.updated'
+  | 'note.removed';
 
 export interface NewActivity {
   firmId: string;
   actorId: string;
   action: ActivityAction;
-  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'appointment' | 'document' | 'fee' | 'payment';
+  entityType: 'firm' | 'member' | 'invitation' | 'client' | 'case' | 'task' | 'template' | 'appointment' | 'document' | 'fee' | 'payment';
   entityId: string;
   /** Small facts for display. Never client data, codes or tokens. */
   metadata?: Record<string, string>;

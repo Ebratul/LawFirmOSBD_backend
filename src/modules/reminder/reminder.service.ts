@@ -1,11 +1,12 @@
 import { withFirm } from '../../config/database.js';
-import { fromDbDate, toDbDate } from '../../utils/dhaka-time.js';
+import { toDbDate } from '../../utils/dhaka-time.js';
 import { toSkipTake } from '../../utils/pagination.js';
 import type { AuthContext } from '../../utils/request-context.js';
 import { smsParts } from '../../utils/sms.js';
 import { recordActivity } from '../activity/activity.service.js';
 import { caseSummarySelect, toCaseSummary } from '../case/case.access.js';
 import { loadEntitlements } from '../entitlement/entitlement.service.js';
+import { statusOf } from '../message/message.delivery.js';
 import { isTooLate, tomorrowInDhaka } from './reminder.job.js';
 import { reminderText } from './reminder.text.js';
 import type { ListQuery } from './reminder.validation.js';
@@ -64,7 +65,7 @@ export function listTomorrow(firmId: string, query: ListQuery) {
         case: {
           select: { ...caseSummarySelect, client: { select: { id: true, name: true, phone: true, smsAllowed: true } } },
         },
-        smsMessages: { where: { firmId, hearingDate: date }, select: { status: true } },
+        smsMessages: { where: { firmId, hearingDate: date }, select: { status: true, updatedAt: true } },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       ...toSkipTake(query),
@@ -72,36 +73,10 @@ export function listTomorrow(firmId: string, query: ListQuery) {
     const items = hearings.map(({ id, smsMessages: [message], case: legalCase }) => {
       const { smsAllowed, ...client } = legalCase.client;
       const state =
-        message?.status ??
+        (message && statusOf(message)) ??
         (!remindClients ? 'OFF' : !client.phone ? 'NO_PHONE' : !smsAllowed ? 'NOT_ALLOWED' : isTooLate() ? 'TOO_LATE' : 'WAITING');
       return { id, state, case: { ...toCaseSummary(legalCase), client } };
     });
     return { items, total: await tx.hearing.count({ where }) };
-  });
-}
-
-/** Everything that was sent, newest first. */
-export function listMessages(firmId: string, query: ListQuery) {
-  return withFirm(firmId, async (tx) => {
-    const messages = await tx.smsMessage.findMany({
-      where: { firmId },
-      select: {
-        id: true,
-        phone: true,
-        text: true,
-        status: true,
-        createdAt: true,
-        hearingDate: true,
-        hearing: { select: { case: { select: caseSummarySelect } } },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      ...toSkipTake(query),
-    });
-    const items = messages.map(({ hearing, ...message }) => ({
-      ...message,
-      hearingDate: fromDbDate(message.hearingDate),
-      case: toCaseSummary(hearing.case),
-    }));
-    return { items, total: await tx.smsMessage.count({ where: { firmId } }) };
   });
 }
