@@ -9,7 +9,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
 | 4. Money and messages (**done, except the real SMS provider**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
-| 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
+| 5. Launch (**server package, backup and restore done; not yet on a server**) | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
 AI comes after launch because it depends on real case data, OCR and the limits built in Phase 2.
@@ -61,6 +61,15 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - Reports are for the head of chamber, lawyers and the accountant. Lawyers see the work without the money. Juniors and clerks have no reports.
 - A report shows one month beside the month before, and how things stand now. It stores nothing: every number is counted from the cases and receipts themselves.
 
+## Decided in Phase 5
+
+- Everything runs on one rented server with Docker. That is cheapest, one person can look after it, and it can move to another company within hours.
+- A backup every 6 hours, not once a day, because chambers write the diary in the evening. At most 6 hours of work can be lost.
+- The server can make backups but not read them. The owner keeps the key that opens them.
+- A restore always makes a new database and never replaces one.
+- Every push to GitHub builds the whole server and tests a backup and a restore.
+- The steps are in `docs/deployment.md`. **Where personal data may be kept should be checked by a lawyer before a server is chosen** (Personal Data Protection Act, 63 of 2026).
+
 ### How a chamber works, as assumed here
 
 The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bangladesh works. Two of these points have a source. The rest is general knowledge, so **a practising lawyer should confirm it**.
@@ -73,6 +82,16 @@ The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bang
 | One diary is shared by the whole chamber | General knowledge | Juniors and clerks go on seeing every case |
 | The accountant does not need case papers | General knowledge | No access to documents |
 | Case papers are kept for years, for appeals and copies | General knowledge; no fixed period found | Documents are archived, never deleted |
+
+## Still to do in Phase 5
+
+| Item | Waits for |
+|---|---|
+| Real SMS provider; the API refuses to go live without it | The owner's choice |
+| Renting the server, domain and R2 | The owner's choice |
+| Landing page, privacy policy and terms | Prices and support contact; a lawyer for the texts |
+| Two-factor login, list of active sessions, full security review | Next |
+| A message when a backup fails; until then `docker compose ps` shows it | An address to send it to |
 
 ## Left for later from Phase 4
 

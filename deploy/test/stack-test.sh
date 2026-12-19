@@ -77,7 +77,7 @@ ok "visitors are counted by their real address"
 post() { visit -c "$work/cookies" -b "$work/cookies" -H "origin: $site" -H 'content-type: application/json' -d "$2" "$site/api/v1$1"; }
 post /auth/signup/otp '{"phone":"01712345678"}' > /dev/null
 for _ in $(seq 20); do
-  sms_code=$(dc logs --no-log-prefix api | grep 'DEV SMS' | grep -oE '\b[0-9]{6}\b' | tail -1) || true
+  sms_code=$(dc logs --no-log-prefix api | grep -A1 'DEV SMS' | tail -1 | grep -oE '\b[0-9]{6}\b' | tail -1) || true
   [ -n "$sms_code" ] && break
   sleep 0.5
 done

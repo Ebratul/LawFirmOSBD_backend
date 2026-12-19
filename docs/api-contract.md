@@ -42,7 +42,7 @@ All are implemented. "Public" needs no session; "Signed in" needs one.
 
 | Method and path | Access | Result |
 |---|---|---|
-| `GET /health` | Public | 200 `{ status, uptimeSeconds }` |
+| `GET /health` | Public | 200 `{ status, uptimeSeconds }`; 503 `DATABASE_UNAVAILABLE` |
 
 ### Auth
 

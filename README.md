@@ -42,6 +42,10 @@ The passwords in `.env.example` and `docker-compose.yml` are for the local datab
 | `npm run admin:create` | Create a Super Admin, or set a new password for one |
 | `npm run build`, `npm start` | Production build and run |
 
+## Putting it on a server
+
+`docs/deployment.md` has every step, the backups, and how to restore one. GitHub tests the whole package after every push.
+
 ## File storage in production
 
 Files go to a private Cloudflare R2 bucket.
