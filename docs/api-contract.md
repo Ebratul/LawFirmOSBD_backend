@@ -32,7 +32,7 @@ Login sets the `lfos_session` cookie: `HttpOnly`, `SameSite=Lax`, 14 days, and `
 
 Phone numbers are accepted as `01712-345678`, `8801712345678` or in Bangla digits, and returned as `+8801712345678`.
 
-Roles: `OWNER`, `LAWYER`, `JUNIOR`, `CLERK`, `ACCOUNTANT`. An owner has every permission below. The others have only `member:read` until more modules exist.
+Roles: `OWNER`, `LAWYER`, `JUNIOR`, `CLERK`, `ACCOUNTANT`. An owner has every permission below. See `src/config/permissions.ts` for the others.
 
 ## Endpoints
 
@@ -88,9 +88,9 @@ Needs the feature `CLIENTS`, and `client:read` or `client:write`. A list is pagi
 | Method and path | Body or filters | Result |
 |---|---|---|
 | `GET /clients` | `search` (name, phone, contact), `archived`, `page`, `limit` | 200, with `openCaseCount` |
-| `POST /clients` | `type` (`INDIVIDUAL`, `ORGANIZATION`), `name`, and optionally `phone`, `contactName`, `address`, `note` | 201 `{ id }` |
+| `POST /clients` | `type` (`INDIVIDUAL`, `ORGANIZATION`), `name`, and optionally `phone`, `contactName`, `address`, `note`, `smsAllowed` (`true` for a new client) | 201 `{ id }` |
 | `GET /clients/:clientId` | | 200 |
-| `PUT /clients/:clientId` | Same as `POST`; a missing optional field is cleared | 204 |
+| `PUT /clients/:clientId` | Same as `POST`; a missing optional field is cleared, but a missing `smsAllowed` stays as it was | 204 |
 | `POST /clients/:clientId/archive`, `/restore` | | 204; archiving needs every case closed |
 
 ### Cases
@@ -166,25 +166,43 @@ Archived documents still count toward the storage limit.
 
 What a client owes the firm and pays it. Not the same as what the firm pays us, which is under Subscription. Needs the feature `FEES`, and `fee:read` or `fee:write` (owner and accountant).
 
+Lawyers, juniors and clerks have only `payment:receive`. It opens the endpoints marked *. They can take money and give a receipt, and read only the payments they received; another one is a 404.
+
 Money belongs to one case, or to one client for work without a case. Due = fees that are not cancelled - payments, and it is never below zero. Amounts are integer poisha, at most one crore taka each.
 
 | Method and path | Body or filters | Result |
 |---|---|---|
 | `GET /fees/totals` | `caseId` or `clientId` (with all their cases); neither for the whole firm | 200 `{ agreedPoisha, paidPoisha, duePoisha, paidTodayPoisha, paidThisMonthPoisha }` |
+| `GET /fees/due` * | `caseId` or `clientId` | 200 `{ duePoisha }` of that one account |
 | `GET /fees/dues` | `caseId`, `clientId`, `search` (as in `/cases`), `page`, `limit` | 200, cases and clients that owe money, largest first, with the client's phone |
 | `GET /fees` | `caseId`, `clientId`, `page`, `limit` | 200, newest first, without cancelled fees |
 | `POST /fees` | `caseId` or `clientId`, `title`, `amountPoisha`, `agreedOn` | 201 `{ id }` |
 | `PUT /fees/:feeId` | `title`, `amountPoisha`, `agreedOn` | 204 |
 | `POST /fees/:feeId/cancel` | | 204; cannot be undone |
-| `GET /fee-payments` | `caseId`, `clientId`, `search`, `from`, `to`, `page`, `limit` | 200, newest first. `cancelled` is `null` or `{ reason, at, by }` |
-| `POST /fee-payments` | `requestId`, `caseId` or `clientId`, `amountPoisha`, `paidOn`, `method` (`CASH`, `BKASH`, `NAGAD`, `BANK`, `CHEQUE`, `OTHER`), and optionally `reference`, `payerName` | 201 `{ id }` |
-| `GET /fee-payments/:paymentId` | | 200, everything on the receipt |
+| `GET /fee-payments` * | `caseId`, `clientId`, `search`, `from`, `to`, `page`, `limit` | 200, newest first. `cancelled` is `null` or `{ reason, at, by }` |
+| `POST /fee-payments` * | `requestId`, `caseId` or `clientId`, `amountPoisha`, `paidOn`, `method` (`CASH`, `BKASH`, `NAGAD`, `BANK`, `CHEQUE`, `OTHER`), and optionally `reference`, `payerName` | 201 `{ id }` |
+| `GET /fee-payments/:paymentId` * | | 200, everything on the receipt |
 | `POST /fee-payments/:paymentId/cancel` | `reason` | 204; cannot be undone |
 
 - `requestId` is a UUID made by the browser for each payment. Sending the same one again returns the first payment and saves nothing new. With other details it gives 409.
 - Receipt numbers are 1, 2, 3 in each firm, without gaps. A cancelled payment keeps its number.
 - A `search` of up to 6 digits in `/fee-payments` means that receipt number only. Find a case with its year, `123/2026`.
 - `duePoisha` of a payment is what was due just after it, and `payerName` is kept as written, so a receipt never changes.
+
+### Hearing reminders
+
+An SMS to the client the day before a hearing. Needs the feature `COMMUNICATION`, and `sms:read` (everyone but the accountant). Only `firm:manage` can change the setting.
+
+| Method and path | Body or filters | Result |
+|---|---|---|
+| `GET /reminders/settings` | | 200 `{ enabled, sms: { enabled, used, limit }, sample, sampleParts }` |
+| `PUT /reminders/settings` | `enabled` | 204 |
+| `GET /reminders/tomorrow` | `page`, `limit` | 200, tomorrow's hearings, each with its case, the client's phone and a `state` |
+| `GET /reminders/messages` | `page`, `limit` | 200, every message, newest first |
+
+- `state` is the result of the message (`SENDING`, `SENT`, `FAILED`, `UNKNOWN`), or why there is none: `WAITING`, `OFF`, `NO_PHONE`, `NOT_ALLOWED`, `TOO_LATE`.
+- The API process looks every minute and sends between 10:00 and 21:00 in Dhaka. A hearing gets one message for each date. A refused message is tried 3 times, 10 minutes apart. One with an unknown result is never sent again.
+- A long text counts as several SMS against the monthly limit, as the provider charges it. Nothing is sent when the limit is used up, the feature is locked, or the subscription has ended.
 
 ### Subscription
 

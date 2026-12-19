@@ -19,17 +19,22 @@ export type Permission =
   | 'document:read'
   | 'document:write'
   | 'fee:read'
-  | 'fee:write';
+  | 'fee:write'
+  | 'payment:receive'
+  | 'sms:read';
 
-/** Everyone who does court work. The clerk (muhuri) keeps the diary, so they can write too. */
+/**
+ * Everyone who does court work. The clerk (muhuri) keeps the diary, so they can write too.
+ * Clients hand cash to whoever is at court, so each of them can give a receipt. They see only their own receipts.
+ */
 const COURT_WORK = [
   'member:read', 'client:read', 'client:write', 'case:read', 'case:write',
   'task:read', 'task:write', 'calendar:read', 'calendar:write',
-  'document:read', 'document:write',
+  'document:read', 'document:write', 'sms:read', 'payment:receive',
 ] as const;
 
-/** The chamber's money. Not for everyone: the head of chamber decides who keeps the accounts. */
-const ACCOUNTS = ['fee:read', 'fee:write'] as const;
+/** The chamber's money: fees, totals, everyone's receipts, and cancelling one. The person who took the cash cannot cancel it. */
+const ACCOUNTS = ['fee:read', 'fee:write', 'payment:receive'] as const;
 
 /** `case:*` also covers the hearings of a case, and `calendar:*` covers appointments. */
 const ROLE_PERMISSIONS: Record<MemberRole, readonly Permission[]> = {

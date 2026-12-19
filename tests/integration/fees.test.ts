@@ -223,7 +223,7 @@ describe('finding dues and receipts', () => {
 });
 
 describe('who can see money', () => {
-  it('opens it to the head of chamber and the accountant only', async () => {
+  it('opens the accounts to the head of chamber and the accountant only', async () => {
     const { browser } = await signUp();
     const { caseId } = await caseWithFee(browser);
     const accountant = (await addMember(browser, 'ACCOUNTANT')).browser;
@@ -233,11 +233,34 @@ describe('who can see money', () => {
       const { browser } = await signUp();
       const { caseId } = await caseWithFee(browser);
       const member = (await addMember(browser, role)).browser;
-      for (const path of ['/fees', '/fees/totals', '/fees/dues', '/fee-payments']) {
+      for (const path of ['/fees', '/fees/totals', '/fees/dues']) {
         expect((await member.send('get', path)).status, `${role} ${path}`).toBe(403);
       }
-      expect((await pay(member, { caseId })).status).toBe(403);
+      expect((await member.send('post', '/fees', feeInput({ caseId }))).status, role).toBe(403);
     }
+  });
+
+  it.each(['LAWYER', 'JUNIOR', 'CLERK'] as const)('lets a %s take money and see only their own receipts', async (role) => {
+    const { browser } = await signUp();
+    const { caseId, clientId } = await caseWithFee(browser);
+    const member = (await addMember(browser, role)).browser;
+    const ownersId = await paid(browser, { caseId }, { amountPoisha: 100 * TAKA });
+    const due = async (query: string) => (await member.send('get', `/fees/due?${query}`)).body.data;
+    expect(await due(`caseId=${caseId}`)).toEqual({ duePoisha: 900 * TAKA });
+    expect(await due(`clientId=${clientId}`)).toEqual({ duePoisha: 0 });
+    expect((await member.send('get', '/fees/due')).status).toBe(400);
+
+    const id = await paid(member, { caseId });
+    expect(await payment(member, id)).toMatchObject({ receiptNo: 2, duePoisha: 600 * TAKA, receivedBy: { name: `Member ${role}` } });
+    expect((await member.send('get', `/fee-payments/${ownersId}`)).status).toBe(404);
+    for (const query of ['', `?caseId=${caseId}`, `?clientId=${clientId}`, '?search=2']) {
+      const list = (await member.send('get', `/fee-payments${query}`)).body;
+      expect(list.data.map((item: { id: string }) => item.id), query).toEqual([id]);
+      expect(list.meta.total, query).toBe(1);
+    }
+    expect((await member.send('get', '/fee-payments?search=1')).body.data).toEqual([]);
+    expect((await member.send('post', `/fee-payments/${id}/cancel`, { reason: 'Mine' })).status).toBe(403);
+    expect((await browser.send('get', '/fee-payments')).body.meta.total).toBe(2);
   });
 
   it('closes when the feature is switched off', async () => {

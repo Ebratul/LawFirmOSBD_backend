@@ -24,6 +24,7 @@ export const newFeeBody = z.strictObject({ ...account, ...feeDetails }).refine(o
 export const feeBody = z.strictObject(feeDetails);
 
 export const accountQuery = z.object({ caseId: z.uuid().optional(), clientId: z.uuid().optional() });
+export const oneAccountQuery = z.object(account).refine(oneAccount.check, oneAccount.error);
 export const listFeesQuery = pageQuerySchema.extend(accountQuery.shape);
 export const listDuesQuery = listFeesQuery.extend({ search: searchSchema });
 
@@ -53,6 +54,7 @@ export type FeeParams = z.infer<typeof feeParams>;
 export type NewFeeInput = z.infer<typeof newFeeBody>;
 export type FeeInput = z.infer<typeof feeBody>;
 export type AccountQuery = z.infer<typeof accountQuery>;
+export type OneAccountQuery = z.infer<typeof oneAccountQuery>;
 export type ListFeesQuery = z.infer<typeof listFeesQuery>;
 export type ListDuesQuery = z.infer<typeof listDuesQuery>;
 export type PaymentParams = z.infer<typeof paymentParams>;

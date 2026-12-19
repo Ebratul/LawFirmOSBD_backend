@@ -1,10 +1,27 @@
 # Test report
 
+## 19 December 2026: Phase 4, hearing SMS, and receipts by everyone at court
+
+| Check | How | Result |
+|---|---|---|
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
+| Tests | `npm test` | 203 of 203 passed, 15 files, real PostgreSQL |
+| Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
+| Do the tests catch mistakes? | Removed eleven protections one at a time, such as the hours, the client's refusal, the monthly limit, the hearing lock and "own receipts only" | A test failed for ten. The eleventh, the chamber's switch, is checked in two places, so the other one still held |
+| Sent once | 5 runs at the same moment for 3 hearings | 3 messages |
+| Flow in Chrome | Switching on, each state, sending, log, refusal by a client, clerk, accountant, English | 18 of 18 checks passed, no server errors |
+| Earlier flows in Chrome | Accounts, Super Admin, clients and cases, tasks and calendar, documents, fees | Passed, no server errors |
+| Layout | The new page at 1440, 1100, 768, 390 and 320 px | No sideways scrolling |
+
+Not tested: a real SMS. No provider is connected, so messages are printed in the API's terminal.
+
+Found and fixed: the list said "please call" without showing the phone number. Earlier reports below said that both projects pass lint, but the backend never had a linter; they are corrected.
+
 ## 18 December 2026: Phase 4, fees and receipts
 
 | Check | How | Result |
 |---|---|---|
-| Type check, lint | Both projects | Passed |
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
 | Tests | `npm test` | 186 of 186 passed, 14 files, real PostgreSQL |
 | Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
 | Do the tests catch mistakes? | Removed seven protections one at a time: the firm lock, the due limit, the repeat check, the second-cancel check, the fee limit, the archived-client check, the cancelled-fee filter | A test failed each time |
@@ -23,7 +40,7 @@ The case page now makes 10 requests to the API for a person who sees money. The 
 
 | Check | How | Result |
 |---|---|---|
-| Type check, lint | Both projects | Passed |
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
 | Tests | `npm test` | 169 of 169 passed, 13 files, real PostgreSQL and a local S3 server |
 | Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
 | Storage rules | `npm run storage:setup` on the local S3 server | 8 of 8 passed: wrong size refused, no replacing, no reading without a link |
@@ -38,7 +55,7 @@ Found and fixed: the server log contained the full address of each request, and 
 
 | Check | How | Result |
 |---|---|---|
-| Type check, lint | Both projects | Passed |
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
 | Tests | `npm test` | 150 of 150 passed, 12 files, real PostgreSQL |
 | Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
 | Do the tests catch mistakes? | Removed four protections one at a time: the active-member check, the feature check in the calendar, the lock on finished tasks, the case check | A test failed each time |
@@ -53,7 +70,7 @@ Found and fixed: a date that does not exist, such as 30 February in the address 
 
 | Check | How | Result |
 |---|---|---|
-| Type check, lint | Both projects | Passed |
+| Type check; lint | Types in both projects; lint in the frontend only, because the backend has no linter | Passed |
 | Tests | `npm test` | 136 of 136 passed, 11 files, real PostgreSQL |
 | Dependency audit | `npm audit` in both projects | 0 vulnerabilities |
 | Do the tests catch mistakes? | Removed four protections one at a time: the case lock, the archived-client check, the future-date check, Bangla text normalising | A test failed each time |

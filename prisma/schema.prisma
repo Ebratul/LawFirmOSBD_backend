@@ -127,6 +127,14 @@ enum PaymentMethod {
   OTHER
 }
 
+/// SENDING is written before the SMS leaves. UNKNOWN means it may have arrived, so it is never sent again.
+enum SmsStatus {
+  SENDING
+  SENT
+  FAILED
+  UNKNOWN
+}
+
 enum OtpPurpose {
   SIGNUP
   PASSWORD_RESET
@@ -135,11 +143,13 @@ enum OtpPurpose {
 
 /// The tenant. A solo lawyer is a firm with one member.
 model Firm {
-  id        String     @id @default(uuid(7)) @db.Uuid
-  name      String     @db.VarChar(120)
-  status    FirmStatus @default(ACTIVE)
-  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String     @id @default(uuid(7)) @db.Uuid
+  name          String     @db.VarChar(120)
+  status        FirmStatus @default(ACTIVE)
+  /// Clients get an SMS the day before a hearing. Off until the head of chamber turns it on.
+  remindClients Boolean    @default(false) @map("remind_clients")
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   members     FirmMember[]
   invitations Invitation[]
@@ -154,6 +164,7 @@ model Firm {
   documents    Document[]
   fees         Fee[]
   feePayments  FeePayment[]
+  smsMessages  SmsMessage[]
 
   subscription Subscription?
   overrides    FirmFeatureOverride[]
@@ -284,6 +295,8 @@ model Client {
   /// Who to call, when it is not the client.
   contactName String?    @map("contact_name") @db.VarChar(150)
   address     String?    @db.VarChar(300)
+  /// Off when the client does not want SMS, or others see the phone.
+  smsAllowed  Boolean    @default(true) @map("sms_allowed")
   note        String?    @db.VarChar(2000)
   archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(3)
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -363,6 +376,9 @@ model Hearing {
   firm Firm      @relation(fields: [firmId], references: [id])
   case LegalCase @relation(fields: [firmId, caseId], references: [firmId, id])
 
+  smsMessages SmsMessage[]
+
+  @@unique([firmId, id])
   @@index([firmId, status, date])
   @@index([firmId, caseId, date])
   @@map("hearings")
@@ -517,6 +533,30 @@ model FeePayment {
   @@index([firmId, caseId])
   @@index([firmId, clientId])
   @@map("fee_payments")
+}
+
+/// Delivery log of reminders to clients. Login codes and invitations are not here: they hold secrets.
+/// One row for each hearing and date, so a reminder cannot arrive twice, and a moved hearing gets a new one.
+model SmsMessage {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  firmId      String    @map("firm_id") @db.Uuid
+  hearingId   String    @map("hearing_id") @db.Uuid
+  hearingDate DateTime  @map("hearing_date") @db.Date
+  phone       String    @db.VarChar(16)
+  text        String    @db.VarChar(600)
+  /// What the provider charges for. Counted against the monthly limit.
+  parts       Int       @db.SmallInt
+  status      SmsStatus @default(SENDING)
+  attempts    Int       @default(1) @db.SmallInt
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  firm    Firm    @relation(fields: [firmId], references: [id])
+  hearing Hearing @relation(fields: [firmId, hearingId], references: [firmId, id], onDelete: Restrict)
+
+  @@unique([firmId, hearingId, hearingDate])
+  @@index([firmId, createdAt])
+  @@map("sms_messages")
 }
 
 /// What can be sold or limited. Keys match src/config/features.ts and are added by migrations.

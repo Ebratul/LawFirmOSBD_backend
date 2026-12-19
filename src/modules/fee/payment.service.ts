@@ -1,4 +1,5 @@
 import { lockFirm, withFirm, type Tx } from '../../config/database.js';
+import { can } from '../../config/permissions.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import { fromDbDate, toDbDate } from '../../utils/dhaka-time.js';
@@ -43,18 +44,22 @@ const toView = ({ cancelledBy, ...row }: Prisma.FeePaymentGetPayload<{ select: t
 /** Only the payments themselves. A cancelled one is shown as cancelled, not as a second line. */
 const REAL = { cancelsId: null } as const;
 
+/** A person who does not keep the accounts sees only the money they took themselves. */
+const visibleTo = ({ firmId, userId, role }: AuthContext) =>
+  ({ firmId, ...REAL, ...(!can(role, 'fee:read') && { receivedById: userId }) }) satisfies Prisma.FeePaymentWhereInput;
+
 /** "12" or "১২" means receipt 12 only. Case 12 is found with its year, "12/2026", so it cannot hide the receipt. */
 function receiptSearch(search: string | undefined): number | undefined {
   const digits = toLatinDigits(search ?? '');
   return /^\d{1,6}$/.test(digits) ? Number(digits) : undefined;
 }
 
-export function listPayments(firmId: string, { page, limit, from, to, ...filter }: ListPaymentsQuery) {
+export function listPayments(auth: AuthContext, { page, limit, from, to, ...filter }: ListPaymentsQuery) {
+  const { firmId } = auth;
   return withFirm(firmId, async (tx) => {
     const receiptNo = filter.caseId || filter.clientId ? undefined : receiptSearch(filter.search);
     const where: Prisma.FeePaymentWhereInput = {
-      firmId,
-      ...REAL,
+      ...visibleTo(auth),
       ...((from || to) && { paidOn: { ...(from && { gte: toDbDate(from) }), ...(to && { lte: toDbDate(to) }) } }),
       ...(receiptNo ? { receiptNo } : whereAccounts(await findAccounts(tx, firmId, filter))),
     };
@@ -70,9 +75,9 @@ export function listPayments(firmId: string, { page, limit, from, to, ...filter 
 
 const notFound = () => new AppError(404, 'PAYMENT_NOT_FOUND', 'Payment not found');
 
-export function getPayment(firmId: string, paymentId: string) {
-  return withFirm(firmId, async (tx) => {
-    const payment = await tx.feePayment.findFirst({ where: { id: paymentId, firmId, ...REAL }, select: paymentSelect });
+export function getPayment(auth: AuthContext, paymentId: string) {
+  return withFirm(auth.firmId, async (tx) => {
+    const payment = await tx.feePayment.findFirst({ where: { id: paymentId, ...visibleTo(auth) }, select: paymentSelect });
     if (!payment) throw notFound();
     return toView(payment);
   });

@@ -20,7 +20,8 @@ This skill checks. It does not deploy.
 - [ ] The `lawfirmos_app` database role exists with its own strong password, and is neither owner nor superuser
 - [ ] Super Admins are created with `npm run admin:create`, and their phones are kept safe, because the login code goes there
 - [ ] `npm run storage:setup` shows 8 `ok` against the production bucket; public access and custom domains are off; the API uses a token with "Object Read & Write" for that bucket only
-- [ ] A real SMS provider is connected (production refuses to start with `SMS_DRIVER=console`)
+- [ ] A real SMS provider is connected (production refuses to start with `SMS_DRIVER=console`). It throws `SmsRejected` only when the message was certainly not delivered, and gives up after a time limit
+- [ ] The API runs as a process that is always on: hearing SMS is sent by a timer inside it
 - [ ] Rate limiting uses a shared store if more than one instance runs
 - [ ] Migrations work with both the old and new code; a recent backup has been restored successfully in a test
 - [ ] Rollback steps are written down

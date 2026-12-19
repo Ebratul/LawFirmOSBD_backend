@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { db } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { startReminders } from './modules/reminder/reminder.job.js';
 
 const server = createApp().listen(env.PORT, (error) => {
   if (error) {
@@ -11,11 +12,15 @@ const server = createApp().listen(env.PORT, (error) => {
   logger.info(`API listening on port ${env.PORT}`);
 });
 
+const stopReminders = startReminders();
+
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
     logger.info(`${signal} received, shutting down`);
     server.close(() => {
-      void db.$disconnect().finally(() => process.exit(0));
+      void stopReminders()
+        .then(() => db.$disconnect())
+        .finally(() => process.exit(0));
     });
   });
 }

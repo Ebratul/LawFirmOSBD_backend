@@ -4,13 +4,18 @@ import { sendResponse } from '../../utils/send-response.js';
 import * as feeService from './fee.service.js';
 import type {
   AccountQuery, CancelPaymentInput, FeeInput, FeeParams, ListDuesQuery, ListFeesQuery, ListPaymentsQuery, NewFeeInput,
-  PaymentInput, PaymentParams,
+  OneAccountQuery,  PaymentInput, PaymentParams,
 } from './fee.validation.js';
 import * as paymentService from './payment.service.js';
 
 export const getTotals: RequestHandler = async (_req, res) => {
   const { query } = getValidated<{ query: AccountQuery }>(res);
   sendResponse(res, 200, await feeService.getFeeTotals(getAuth(res).firmId, query));
+};
+
+export const getDue: RequestHandler = async (_req, res) => {
+  const { query } = getValidated<{ query: OneAccountQuery }>(res);
+  sendResponse(res, 200, await feeService.getAccountDue(getAuth(res).firmId, query));
 };
 
 export const listDues: RequestHandler = async (_req, res) => {
@@ -44,13 +49,13 @@ export const cancelFee: RequestHandler = async (_req, res) => {
 
 export const listPayments: RequestHandler = async (_req, res) => {
   const { query } = getValidated<{ query: ListPaymentsQuery }>(res);
-  const { items, total } = await paymentService.listPayments(getAuth(res).firmId, query);
+  const { items, total } = await paymentService.listPayments(getAuth(res), query);
   sendResponse(res, 200, items, { page: query.page, limit: query.limit, total });
 };
 
 export const getPayment: RequestHandler = async (_req, res) => {
   const { params } = getValidated<{ params: PaymentParams }>(res);
-  sendResponse(res, 200, await paymentService.getPayment(getAuth(res).firmId, params.paymentId));
+  sendResponse(res, 200, await paymentService.getPayment(getAuth(res), params.paymentId));
 };
 
 export const receivePayment: RequestHandler = async (_req, res) => {

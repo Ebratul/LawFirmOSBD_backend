@@ -35,7 +35,7 @@ export const withFirm = <T>(firmId: string, run: (tx: Tx) => Promise<T>): Promis
 
 /**
  * Runs queries across firms. Only for steps that happen before the firm is known:
- * sign-up, login, session lookup and accepting an invitation.
+ * sign-up, login, session lookup and accepting an invitation, and for a job that asks which firms have work to do.
  */
 export const withSystem = <T>(run: (tx: Tx) => Promise<T>): Promise<T> => scoped('app.system', 'on', run);
 

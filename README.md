@@ -2,7 +2,7 @@
 
 The API of LawFirmOSBD, practice management for Bangladeshi lawyers, chambers and small law firms. Built with Express 5, TypeScript, Zod, PostgreSQL and Prisma.
 
-**Working now:** firm accounts, sign-up with an SMS code, login, password reset, team invitations, roles, an activity log, subscription plans, features that can be switched per firm, usage limits, the Super Admin API, clients, cases with Bangladeshi court details, a case diary with hearing dates, tasks, appointments and a calendar. Each firm's data is kept apart twice: in the code and by PostgreSQL Row-Level Security.
+**Working now:** firm accounts, sign-up with an SMS code, login, password reset, team invitations, roles, an activity log, subscription plans, features that can be switched per firm, usage limits, the Super Admin API, clients, cases with Bangladeshi court details, a case diary with hearing dates, tasks, appointments and a calendar, documents, fees with receipts, and an SMS to the client the day before a hearing. Each firm's data is kept apart twice: in the code and by PostgreSQL Row-Level Security.
 
 ## Run
 

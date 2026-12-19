@@ -19,6 +19,10 @@ export const ownerSelect = {
 export const getFeeTotals = (firmId: string, filter: AccountQuery) =>
   withFirm(firmId, async (tx) => getTotals(tx, firmId, await findAccounts(tx, firmId, filter)));
 
+/** What is left to pay for one case or client. For a person who may take money but not see the accounts. */
+export const getAccountDue = (firmId: string, account: Account) =>
+  withFirm(firmId, async (tx) => ({ duePoisha: await getDue(tx, firmId, account) }));
+
 export function listDues(firmId: string, { page, limit, ...filter }: ListDuesQuery) {
   return withFirm(firmId, async (tx) => {
     const { rows, total } = await findDues(tx, firmId, await findAccounts(tx, firmId, filter), toSkipTake({ page, limit }));

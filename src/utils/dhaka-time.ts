@@ -17,6 +17,9 @@ export const fromDbDate = (date: Date): string => date.toISOString().slice(0, 10
 /** Today in Dhaka, as "YYYY-MM-DD". */
 export const todayInDhaka = (now = new Date()): string => fromDbDate(new Date(now.getTime() + OFFSET_MS));
 
+/** The hour on a clock in Dhaka, 0 to 23. */
+export const hourInDhaka = (now = new Date()): number => new Date(now.getTime() + OFFSET_MS).getUTCHours();
+
 /** The last moment of a day in Dhaka. */
 export const endOfDay = (date: string): Date => new Date(`${date}T23:59:59.999${OFFSET}`);
 

@@ -13,6 +13,8 @@ export const clientBody = z.strictObject({
   contactName: optionalText(150),
   address: optionalText(300),
   note: optionalText(2000),
+  /** Left as it is when missing. A new client gets reminders. */
+  smsAllowed: z.boolean().optional(),
 });
 
 export const listClientsQuery = pageQuerySchema.extend({

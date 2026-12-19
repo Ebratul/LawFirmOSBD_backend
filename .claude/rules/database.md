@@ -9,7 +9,7 @@ paths:
 PostgreSQL 17 with Prisma 7.10.1, pinned exactly because npm's `latest` tag pointed to a release candidate when it was installed.
 
 - The API connects as `lawfirmos_app`, a restricted role. Migrations run as the owner, through `DATABASE_OWNER_URL`.
-- Firm data: `withFirm(firmId, (tx) => ...)`. Before the firm is known: `withSystem`. Super Admin only: `withPlatform`, which opens firms, members, subscriptions, overrides and usage. Plain `db` sees no firm-owned rows.
+- Firm data: `withFirm(firmId, (tx) => ...)`. Before the firm is known: `withSystem`. A job that runs for all firms uses it only to find their ids. Super Admin only: `withPlatform`, which opens firms, members, subscriptions, overrides and usage. Plain `db` sees no firm-owned rows.
 - A new firm-owned table needs, in its migration: `GRANT` for `lawfirmos_app`, `ENABLE ROW LEVEL SECURITY`, and a `firm_isolation` policy using `app_can_access("firm_id")`. Prisma does not write these; add them with `--create-only`.
 - Lock the firm row (`lockFirm(tx, firmId)`) when a rule depends on several rows, as `updateMember` and `receivePayment` do. Take it before any other lock.
 - Every business table has `firmId`, with `firmId` first in its main indexes.

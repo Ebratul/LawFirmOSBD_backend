@@ -16,6 +16,7 @@ const clientSelect = {
   contactName: true,
   address: true,
   note: true,
+  smsAllowed: true,
   archivedAt: true,
   createdAt: true,
 } satisfies Prisma.ClientSelect;
@@ -93,9 +94,12 @@ export const findClientIds = async (tx: Tx, firmId: string, search: string): Pro
 const log = (tx: Tx, { firmId, userId }: AuthContext, action: ActivityAction, clientId: string) =>
   recordActivity(tx, { firmId, actorId: userId, action, entityType: 'client', entityId: clientId });
 
+/** A missing choice must not reach the database as undefined. */
+const toData = ({ smsAllowed, ...input }: ClientInput) => ({ ...input, ...(smsAllowed !== undefined && { smsAllowed }) });
+
 export function createClient(auth: AuthContext, input: ClientInput): Promise<{ id: string }> {
   return withFirm(auth.firmId, async (tx) => {
-    const client = await tx.client.create({ data: { ...input, firmId: auth.firmId }, select: { id: true } });
+    const client = await tx.client.create({ data: { ...toData(input), firmId: auth.firmId }, select: { id: true } });
     await log(tx, auth, 'client.created', client.id);
     return client;
   });
@@ -104,7 +108,7 @@ export function createClient(auth: AuthContext, input: ClientInput): Promise<{ i
 export function updateClient(auth: AuthContext, clientId: string, input: ClientInput): Promise<void> {
   const { firmId } = auth;
   return withFirm(firmId, async (tx) => {
-    const { count } = await tx.client.updateMany({ where: { id: clientId, firmId }, data: input });
+    const { count } = await tx.client.updateMany({ where: { id: clientId, firmId }, data: toData(input) });
     if (count === 0) throw notFound();
     await log(tx, auth, 'client.updated', clientId);
   });

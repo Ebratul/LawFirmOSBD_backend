@@ -8,7 +8,7 @@ Each phase ends with something that works and has been tested. The owner approve
 | 1. Accounts | A lawyer can sign up and invite a junior | Database, firms, users, login, OTP, roles, permissions, activity log, Next.js shell and design tokens | **Done.** Firm A cannot reach firm B's data in any test |
 | 2. Control | Super Admin controls plans and features | Plans, features, overrides, limits, subscription states, Super Admin panel | **Done.** Switching a feature off blocks its API at once |
 | 3. Daily work (**built**) | A lawyer can run a day in court from a phone | Clients, cases, court data, diary, hearings, calendar, tasks, documents | 3 to 5 real lawyers use it for a week |
-| 4. Money and messages (**fees and receipts done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
+| 4. Money and messages (**fees, receipts and hearing SMS done**) | Dues are visible and reminders go out | Client fees, receipts, notification engine, SMS, communication log, reports | Hearing reminders arrive once, on time |
 | 5. Launch | First paying firms | Subscription payment, landing page, privacy policy, terms, backup and restore test, security review | `deployment-check` passes |
 | 6. AI | AI sold as an extra | Message, note and case summary; then OCR, document summary, extraction; then Q&A | Cost per firm is visible and limited |
 
@@ -47,14 +47,35 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 - Dues are counted for each case, or for the client when there is no case. Payments are not tied to a single fee, because clients pay in parts toward the whole case.
 - A payment cannot be larger than what is due. For an advance, the fee is added first.
 - A payment is never changed or deleted; the database refuses it. A wrong one is cancelled with a reason, by a second row with the same amount below zero, on the same day.
-- Only the head of chamber and the accountant see money. Lawyers, juniors and clerks do not. **The owner should confirm this**, because in many chambers the clerk collects cash.
+- Only the head of chamber and the accountant see the accounts: agreed fees, totals, and everyone's receipts. Only they can cancel a payment.
+- Lawyers, juniors and clerks can take money and give a receipt in their own name, because clients hand cash to whoever is at court. They see what is due on that case and their own receipts. The person who took the cash cannot cancel it.
 - A fee can be lowered, for a discount, but not below what was received.
 - The receipt is a page that prints on A5 or A4, or is saved as PDF by the browser. It has no place for a revenue stamp, VAT or tax. **An accountant should check what a receipt must show.**
+- Hearing SMS is off until the head of chamber turns it on: it goes out in the chamber's name. A client can refuse it.
+- It is sent the day before, from 10:00 to 21:00. Chambers sit in the evening and write the diary then, so a date entered at 8 pm still goes out.
+- It names the chamber, the date, the case number and the court. It never names the other side or the subject, because others may see the phone.
+- After a failure where the message may have arrived, it is not sent twice. The list shows in red whom to call.
+
+### How a chamber works, as assumed here
+
+The owner asked on 19 December 2026 to decide by how an ordinary chamber in Bangladesh works. Two of these points have a source. The rest is general knowledge, so **a practising lawyer should confirm it**.
+
+| Practice | Basis | Decision |
+|---|---|---|
+| A lawyer must tell the client promptly about money received for them, and keep it apart from their own | [Bar Council canons of 1969, chapter II, clause 6](https://aclawresearch.blogspot.com/2012/12/bangladesh-bar-council-canons-of.html), in an unofficial copy | Every payment gives a numbered receipt that cannot be changed |
+| Clients miss hearings because nobody told them | [A case reported in July 2026](https://bdnews24.com/bangladesh/d783c2bd70b3) | Hearing SMS came before reports |
+| The clerk (muhuri) and juniors take cash at court | General knowledge; no source found | They can give receipts, without seeing the accounts |
+| One diary is shared by the whole chamber | General knowledge | Juniors and clerks go on seeing every case |
+| The accountant does not need case papers | General knowledge | No access to documents |
+| Case papers are kept for years, for appeals and copies | General knowledge; no fixed period found | Documents are archived, never deleted |
 
 ## Left for later from Phase 4
 
 | Item | Phase |
 |---|---|
+| Real SMS provider. It must throw `SmsRejected` only when the message was certainly not delivered | 4, when the owner chooses a company |
+| Call and meeting notes, message templates, reports | 4, next |
+| Handing over cash that a clerk or junior received, and how much each still holds | When lawyers ask for it |
 | SMS to the client about dues or a receipt | 4, with the SMS provider |
 | Payment dates agreed in advance (instalments), and what is overdue | When lawyers ask for it |
 | Expenses, monthly statement, export to Excel | After launch (approved list, later) |
@@ -64,8 +85,8 @@ A `rag_agent` from a separate repository will be integrated later, when the owne
 
 | Item | Phase |
 |---|---|
-| Reminders before a hearing, an appointment or a due date | 4 |
-| Deleting a document for good, to free its space | Needs the owner's decision |
+| Reminders before an appointment or a due date (hearings are done) | 4 |
+| Deleting a document for good, to free its space | Decided: not offered. See Phase 4 |
 | Removing unfinished uploads on a schedule; until then the firm's next upload does it | 4 |
 | Virus scan of uploaded files | 5 |
 | Document versions, expiry dates and sharing with clients | After launch (approved list, P1) |

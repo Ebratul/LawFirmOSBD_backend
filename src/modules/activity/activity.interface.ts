@@ -35,7 +35,9 @@ export type ActivityAction =
   | 'fee.updated'
   | 'fee.cancelled'
   | 'payment.received'
-  | 'payment.cancelled';
+  | 'payment.cancelled'
+  | 'reminders.on'
+  | 'reminders.off';
 
 export interface NewActivity {
   firmId: string;
